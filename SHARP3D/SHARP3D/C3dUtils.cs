@@ -1,5 +1,5 @@
-﻿using SHARP3D.Data.Clean;
-using SHARP3D.Parameter.DataEntity.Clean;
+﻿using SHARP3D.Model.Data;
+using SHARP3D.Model.Parameter.Required;
 using SHARP3D.Utils;
 
 namespace SHARP3D

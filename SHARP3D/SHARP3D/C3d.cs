@@ -1,6 +1,7 @@
-﻿using SHARP3D.Data.Clean;
-using SHARP3D.Header.DataEntity;
-using SHARP3D.Parameter.DataEntity.Clean;
+﻿using SHARP3D.IO.Header;
+using SHARP3D.Model.Data;
+using SHARP3D.Model.Parameter.General;
+using SHARP3D.Model.Parameter.Required;
 using SHARP3D.Utils;
 using SHARP3D.Utils.Enum;
 using System;
