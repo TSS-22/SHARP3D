@@ -3,6 +3,7 @@ using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 
 namespace SHARP3D
@@ -44,6 +45,30 @@ namespace SHARP3D
             Data = new C3dData(c3dFile);
 
             Parameters.DeleteUneededParametersFromFiles();
+        }
+
+        public void ChangeGeneralScale(float generalScale)
+        {
+            foreach (C3dAnalogChannel channel in Data.Analogs)
+            {
+                for (int i = 0; i < channel.Data.Length; i++)
+                {
+                    channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
+                }
+            }
+
+            for (int idPlate = 0; idPlate < Data.Forceplates.Length; idPlate++)
+            {
+                foreach (C3dAnalogChannel channel in Data.Forceplates[idPlate].Channels)
+                {
+                    for (int i = 0; i < channel.Data.Length; i++)
+                    {
+                        channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
+                    }
+                }
+            }
+
+            Required.Analog.GeneralScale = generalScale;
         }
 
         // TODO
