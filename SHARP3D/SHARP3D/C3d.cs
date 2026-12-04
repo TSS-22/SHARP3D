@@ -2,8 +2,6 @@
 using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
-using SHARP3D.Utils.Logic;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 
 namespace SHARP3D
