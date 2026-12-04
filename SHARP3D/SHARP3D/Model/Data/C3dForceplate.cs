@@ -1,22 +1,11 @@
-﻿using SHARP3D.Utils;
-using SHARP3D.Utils.Enum;
+﻿using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Logic;
+using SHARP3D.Utils.Structure;
 
 namespace SHARP3D.Model.Data
 {
     public class C3dForceplate
     {
-        private static readonly string DefaultLabelTypeUnkown = "Unkown";
-        private static readonly string[] DefaultLabelsType1 = new string[]{ "nFX", "nFY", "nFZ", "nPX", "nPY", "nMZ" };
-        private static readonly string[] DefaultLabelsType2 = new string[]{ "nFX", "nFY", "nFZ", "nMX", "nMY", "nMZ" };
-        private static readonly string[] DefaultLabelsType3 = new string[]{ "nFX12", "nFX34", "nFX14", "nFX23", "nFZ1", "nFZ2", "nFZ3", "nFZ4", };
-        private static readonly string[] DefaultLabelsType4 = new string[]{ "nFX", "nFY", "nFZ", "nMX", "nMY", "nMZ" };
-
-        private static readonly string DefaultDescriptionTypeUnkown = "No description provided";
-        private static readonly string[] DefaultDescriptionType1 = new string[] { "FPn Fx force", "FPn Fy force", "FPn Fz force", "FPn X center of pressure", "FPn Y center of pressure", "FPn Z moment" };
-        private static readonly string[] DefaultDescriptionType2 = new string[] { "FPn Fx force", "FPn Fy force", "FPn Fz force", "FPn Mx moment", "FPn My moment", "FPn Mz moment" };
-        private static readonly string[] DefaultDescriptionType3 = new string[] { "FPn Fx force 1,2", "FPn Fx force 3,4", "FPn Fy force 1,4", "FPn Fy force 2,3", "FPn Fz force 1", "FPn Fz force 2", "FPn Fz force 3", "FPn Fz force 4" };
-        private static readonly string[] DefaultDescriptionType4 = new string[] { "FPn Fx force", "FPn Fy force", "FPn Fz force", "FPn Mx moment", "FPn My moment", "FPn Mz moment" };
-
         // We don't apply the Calibration Matrix because I would need to check first 
         // That it is invertible. And at the moment I am not 100% sure they all can be
         // So we will have a function to return the data with calibration matrix applied
@@ -25,8 +14,8 @@ namespace SHARP3D.Model.Data
         public float[] Origin = new float[3];
         public ForceplateType Type = ForceplateType.UNKOWN;
         public (int, int) Zero = (0, 0);
-        public C3dAnalogChannel[] Channels = new C3dAnalogChannel[] { }; // [Frame, Sample, Channel]
 
+        public ForceplateData Data = new ForceplateData();
         public C3dForceplate() { }
 
         public float[,] GetAllData()

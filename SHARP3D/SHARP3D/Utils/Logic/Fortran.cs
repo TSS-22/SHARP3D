@@ -1,5 +1,5 @@
 ﻿using SHARP3D.Utils.Enum;
-namespace SHARP3D.Utils
+namespace SHARP3D.Utils.Logic
 {
     /// <summary>
     /// Provides utility methods for converting Fortran-style vectors to C# matrices.
@@ -55,7 +55,7 @@ namespace SHARP3D.Utils
             {
                 throw new ArgumentException("Dimensions must be greater than 0.");
             }
-            if ((processor == ProcessorType.UNKOWN) && ((dataTypeFile == DataType.INT16) || (dataTypeFile == DataType.FLOAT32)))
+            if (processor == ProcessorType.UNKOWN && (dataTypeFile == DataType.INT16 || dataTypeFile == DataType.FLOAT32))
             {
                 throw new ArgumentException("Choose supported processor to convert C3D binaries to INT16 or FLOAT32.");
             }

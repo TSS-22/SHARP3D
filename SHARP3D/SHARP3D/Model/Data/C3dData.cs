@@ -1,12 +1,12 @@
 ﻿using SHARP3D.IO.Data;
 using SHARP3D.IO.Parameter.Required;
-using SHARP3D.Utils;
+using SHARP3D.Utils.Logic;
 
 namespace SHARP3D.Model.Data
 {
     public class C3dData
     {
-        public C3dPointTrajectory[] Points = new C3dPointTrajectory[] { };
+        public C3dTrajectory[] Points = new C3dTrajectory[] { };
         public C3dAnalogChannel[] Analogs = new C3dAnalogChannel[] { };
         public C3dForceplate[] Forceplates = new C3dForceplate[] { };
 
@@ -41,7 +41,7 @@ namespace SHARP3D.Model.Data
             List<float?[]> dataResidual = new List<float?[]>();
             List<bool[,]> dataMask = new List<bool[,]>();
 
-            foreach (C3dPointTrajectory trajectory in Points)
+            foreach (C3dTrajectory trajectory in Points)
             {
                 dataPoints.Add(trajectory.Point);
                 dataResidual.Add(trajectory.Residual);
@@ -109,16 +109,16 @@ namespace SHARP3D.Model.Data
             Analogs = analogChannels.ToArray();
         }
 
-        public void AddPointTrajectory(C3dPointTrajectory trajectoryToAdd)
+        public void AddTrajectory(C3dTrajectory trajectoryToAdd)
         {
-            foreach (C3dPointTrajectory trajectory in Points)
+            foreach (C3dTrajectory trajectory in Points)
             {
                 if (trajectory.Label == trajectoryToAdd.Label)
                 {
                     throw new ArgumentException($"There is already a 3D point trajectory with label {trajectory.Label}. Labels must be uniques");
                 }
             }
-            List<C3dPointTrajectory> points = Points.ToList();
+            List<C3dTrajectory> points = Points.ToList();
             points.Add(trajectoryToAdd);
             Points = points.ToArray();
         }
@@ -140,7 +140,7 @@ namespace SHARP3D.Model.Data
             Forceplates = forceplates.ToArray();
         }
 
-        public void DeleteForceplate(int[] idPlates)
+        public void DeleteForceplates(int[] idPlates)
         {
             List<C3dForceplate> newForceplate = new List<C3dForceplate> { };
 
@@ -156,7 +156,7 @@ namespace SHARP3D.Model.Data
 
 
 
-        public void DeletePointTrajectories(string[] trajectoriesLabels)
+        public void DeleteTrajectories(string[] trajectoriesLabels)
         {
             List<int> trajectories = new List<int>();
 
@@ -177,7 +177,7 @@ namespace SHARP3D.Model.Data
 
         public void DeletePointTrajectories(int[] trajectories)
         {
-            List<C3dPointTrajectory> newPoints = new List<C3dPointTrajectory> { };
+            List<C3dTrajectory> newPoints = new List<C3dTrajectory> { };
 
             for (int idTraj = 0; idTraj < Points.Length; idTraj++)
             {
@@ -223,14 +223,12 @@ namespace SHARP3D.Model.Data
             Analogs = newAnalogs.ToArray();
         }
 
-        
-
-        internal C3dPointTrajectory[] GetPointDataFromFile(
+        internal C3dTrajectory[] GetPointDataFromFile(
             List<C3dFileDataPoint[]> filePointData,
             C3dFileParameterPoint? fileParameterPoint = null
             )
         {
-            List<C3dPointTrajectory> c3DPoints = new List<C3dPointTrajectory>();
+            List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();
             if(filePointData.Count() != 0)
             {
                 for (int idTraj = 0; idTraj < filePointData[0].Length; idTraj++)
@@ -303,7 +301,7 @@ namespace SHARP3D.Model.Data
                     }
 
                     c3DPoints.Add(
-                        new C3dPointTrajectory
+                        new C3dTrajectory
                         {
                             Label = labelToAdd,
                             Description = descriptionToAdd,

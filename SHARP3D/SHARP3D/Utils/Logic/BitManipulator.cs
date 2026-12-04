@@ -1,23 +1,23 @@
-﻿namespace SHARP3D.Utils
+﻿namespace SHARP3D.Utils.Logic
 {
     public static class BitManipulator
     {
         public static byte SetBit(byte b, int position, bool value)
         {
             if (value)
-                return (byte)(b | (1 << position));
+                return (byte)(b | 1 << position);
             else
                 return (byte)(b & ~(1 << position));
         }
 
         public static bool GetBit(byte b, int position)
         {
-            return (b & (1 << position)) != 0;
+            return (b & 1 << position) != 0;
         }
 
         public static byte ToggleBit(byte b, int position)
         {
-            return (byte)(b ^ (1 << position));
+            return (byte)(b ^ 1 << position);
         }
 
         public static byte GetByteFromBits(bool[] bits)

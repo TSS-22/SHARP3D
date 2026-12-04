@@ -1,4 +1,4 @@
-﻿namespace SHARP3D.Utils
+﻿namespace SHARP3D.Utils.Logic
 {
     public static class ArrayUtils
     {

@@ -1,6 +1,6 @@
 ﻿using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.Utils
+namespace SHARP3D.Utils.Logic
 {
     /// <summary>
     /// Provides program-wide constants for SHARP3D, including arrays representing signed and unsigned string literals.

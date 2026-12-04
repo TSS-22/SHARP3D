@@ -1,7 +1,7 @@
 using SHARP3D.Exceptions;
 using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.Utils
+namespace SHARP3D.Utils.Logic
 {
 
     // TODO: Handle unknown processor type. I think I need to handle it higher up the chain and refuse unkown processor type C3D files.

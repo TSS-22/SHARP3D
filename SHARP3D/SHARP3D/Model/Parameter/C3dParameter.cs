@@ -1,8 +1,8 @@
 ﻿using SHARP3D.IO.Parameter.General;
-using SHARP3D.Utils;
+using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
 
-namespace SHARP3D.Model.Parameter.General
+namespace SHARP3D.Model.Parameter
 {
     public class C3dParameter
     {

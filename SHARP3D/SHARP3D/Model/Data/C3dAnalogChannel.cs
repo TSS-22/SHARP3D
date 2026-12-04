@@ -5,6 +5,16 @@ namespace SHARP3D.Model.Data
     public class C3dAnalogChannel
     {
         public int Bits = 12; // In case we have differents bits resolution. Wont be useful for C3D but will be for our file type.
+        public string Description = "No description provided";
+        public float GeneralScale = 1.0f;
+        public string Label = "Unkown";
+        private int _offset = 0;
+        public int Offset
+        {
+            get => _offset;
+            private set => _offset = value;
+        }
+        public float Rate = 0.0f; // At the moment it might be useless as the rate is infered from the data length in comparison with the Point.Data length
         private float _scale = 1.0f;
         public float Scale
         {
@@ -18,21 +28,13 @@ namespace SHARP3D.Model.Data
                 _scale = value;
             }
         }
-        public string Description = "No description provided";
-        public string Label = "Unkown";
-        private int _offset = 0;
-        public int Offset
-        {
-            get => _offset;
-            private set => _offset = value;
-        }
-        public float Rate = 0.0f; // At the moment it might be useless as the rate is infered from the data length in comparison with the Point.Data length
         private string _units;
         public string Units
         {
             get => _units;
             private set => _units = value;
         }
+
         public float[] Data = new float[] { };
 
         public C3dAnalogChannel(int bits, float scale, string description, string label, int offset, float rate, string units, float[] data)
@@ -45,6 +47,30 @@ namespace SHARP3D.Model.Data
             Rate = rate;
             Units = units;
             Data = data;
+        }
+
+        public void ChangeAnalogGeneralScale(float generalScale)
+        {
+            foreach (C3dAnalogChannel channel in Data.Analogs)
+            {
+                for (int i = 0; i < channel.Data.Length; i++)
+                {
+                    channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
+                }
+            }
+
+            for (int idPlate = 0; idPlate < Data.Forceplates.Length; idPlate++)
+            {
+                foreach (C3dAnalogChannel channel in Data.Forceplates[idPlate].Channels)
+                {
+                    for (int i = 0; i < channel.Data.Length; i++)
+                    {
+                        channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
+                    }
+                }
+            }
+
+            Required.Analog.GeneralScale = generalScale;
         }
 
         public float DescaleData(float scaledValue, float generalScale=1.0f)

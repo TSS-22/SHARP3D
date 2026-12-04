@@ -1,6 +1,6 @@
 ﻿using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter.Required;
-using SHARP3D.Utils;
+using SHARP3D.Utils.Logic;
 
 namespace SHARP3D
 {
@@ -26,7 +26,7 @@ namespace SHARP3D
             // Check the point axis dimensions
             int object1PointAxisNumber = 0;
             bool firstChek = true;
-            foreach (C3dPointTrajectory trajectory in object1.Data.Points)
+            foreach (C3dTrajectory trajectory in object1.Data.Points)
             {
                 if (!firstChek)
                 {
@@ -47,7 +47,7 @@ namespace SHARP3D
             }
             int object2PointAxisNumber = 0;
             firstChek = true;
-            foreach (C3dPointTrajectory trajectory in object2.Data.Points)
+            foreach (C3dTrajectory trajectory in object2.Data.Points)
             {
                 if (!firstChek)
                 {
@@ -73,7 +73,7 @@ namespace SHARP3D
             // Check the camera number
             int object1CameraNumber = 0;
             firstChek = true;
-            foreach (C3dPointTrajectory trajectory in object1.Data.Points)
+            foreach (C3dTrajectory trajectory in object1.Data.Points)
             {
                 if (!firstChek)
                 {
@@ -94,7 +94,7 @@ namespace SHARP3D
             }
             int object2CameraNumber = 0;
             firstChek = true;
-            foreach (C3dPointTrajectory trajectory in object2.Data.Points)
+            foreach (C3dTrajectory trajectory in object2.Data.Points)
             {
                 if (!firstChek)
                 {
@@ -181,7 +181,7 @@ namespace SHARP3D
                     }
                 }
                 // Concat data of each partner and if somebody is missing labels, Add invalid points to it
-                List<C3dPointTrajectory> newPointTrajectories = new List<C3dPointTrajectory>();
+                List<C3dTrajectory> newPointTrajectories = new List<C3dTrajectory>();
                 // Add partnered trajectories
                 foreach ((int, int) idPartners in partnerTrajectories)
                 {
@@ -226,7 +226,7 @@ namespace SHARP3D
                         newCameraMaskData.Add(tempListMask.ToArray());
                     }
 
-                    newPointTrajectories.Add(new C3dPointTrajectory
+                    newPointTrajectories.Add(new C3dTrajectory
                     {
                         Label = object1.Data.Points[idPartners.Item1].Label,
                         Description = object1.Data.Points[idPartners.Item1].Description,
@@ -286,7 +286,7 @@ namespace SHARP3D
 
                     }
 
-                    newPointTrajectories.Add(new C3dPointTrajectory
+                    newPointTrajectories.Add(new C3dTrajectory
                     {
                         Label = object1.Data.Points[idSingle].Label,
                         Description = object1.Data.Points[idSingle].Description,
@@ -347,7 +347,7 @@ namespace SHARP3D
 
                     }
 
-                    newPointTrajectories.Add(new C3dPointTrajectory
+                    newPointTrajectories.Add(new C3dTrajectory
                     {
                         Label = object2.Data.Points[idSingle].Label,
                         Description = object2.Data.Points[idSingle].Description,

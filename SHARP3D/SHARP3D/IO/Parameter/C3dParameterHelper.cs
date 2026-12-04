@@ -1,6 +1,6 @@
 ﻿using SHARP3D.IO.Parameter.General;
-using SHARP3D.Utils;
 using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Logic;
 using System.Text;
 
 
