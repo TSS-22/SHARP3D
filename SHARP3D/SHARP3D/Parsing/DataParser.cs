@@ -234,7 +234,7 @@ namespace SHARP3D.Parsing
                             Origin = fileParameterForceplate.Origin[idPlate],
                             Type = fileParameterForceplate.Type[idPlate],
                             Zero = fileParameterForceplate.Zero,
-                            Channels = forceplateData.ToArray()
+                            Channels = forceplateData
                         });
                 }
 
