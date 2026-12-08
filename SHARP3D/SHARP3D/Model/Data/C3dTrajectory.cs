@@ -66,7 +66,7 @@ namespace SHARP3D.Model.Data
             /// invalid.</item>
             /// </list>
             /// </remarks>
-            public List<Point?> Data = new List<Point?>(); // Non valid -> null values No point data -> empty
+            public List<C3dPoint?> Data = new List<C3dPoint?>(); // Non valid -> null values No point data -> empty
 
             /// <summary>
             /// Converts the XYZ coordinates and residuals of every valid sample
@@ -90,14 +90,14 @@ namespace SHARP3D.Model.Data
             /// </remarks>
             /// <param name="newUnit">The new unit label to store in <see cref="Units"/> (e.g. "cm", "m").</param>
             /// <param name="factor">Multiplier converting the current unit to <paramref name="newUnit"/>.</param>
-            public void ChangePointUnit(string newUnit, float factor)
-        {
+            internal void ChangePointUnit(string newUnit, float factor)
+            {
             for (int i = 0; i < Data.Count; i++)
             {
                 if(Data[i] != null)
                 {
 #pragma warning disable CS8629 // Nullable value type may be null.
-                    Data[i] = new Point
+                    Data[i] = new C3dPoint
                     {
                         Coordinate = new Vector3
                         {
@@ -106,7 +106,7 @@ namespace SHARP3D.Model.Data
                             Z = Data[i].Value.Coordinate.Z * factor
                         },
                         Residual = Data[i].Value.Residual.HasValue ? Data[i].Value.Residual.Value * factor : null,
-                        CameraMask = new C3dCameraMaskVector
+                        CameraMask = new CameraMaskVector
                         {
                             Camera1 = Data[i].Value.CameraMask.Camera1,
                             Camera2 = Data[i].Value.CameraMask.Camera1,

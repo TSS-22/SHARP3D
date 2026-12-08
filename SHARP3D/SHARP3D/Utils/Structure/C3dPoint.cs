@@ -2,11 +2,11 @@
 
 namespace SHARP3D.Utils.Structure
 {
-    public struct Point
+    public struct C3dPoint
     {
         public Vector3 Coordinate;
         public float? Residual; // Non raw -> null values
 
-        public C3dCameraMaskVector CameraMask;
+        public CameraMaskVector CameraMask;
     }
 }

@@ -2,108 +2,14 @@
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Data;
 using SHARP3D.Utils.Logic;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SHARP3D.Utils.Structure;
+using System.Numerics;
 
 namespace SHARP3D.Parsing
 {
-    public static class DataParser
+    internal static class DataParser
     {
-        internal static C3dTrajectory[] GetPointDataFromFile(
-            List<C3dFileDataPoint[]> filePointData,
-            C3dFileParameterPoint? fileParameterPoint = null
-            )
-        {
-            List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();
-            if (filePointData.Count() != 0)
-            {
-                for (int idTraj = 0; idTraj < filePointData[0].Length; idTraj++)
-                {
-                    List<float?[]> points = new List<float?[]>();
-                    List<float?> residuals = new List<float?>();
-                    List<bool[]> cameramasks = new List<bool[]>();
-
-                    // Data
-                    for (int idFrame = 0; idFrame < filePointData.Count; idFrame++)
-                    {
-                        // Point
-                        List<float?> pointValues = new List<float?>();
-                        foreach (float filePointValue in filePointData[idFrame][idTraj].Point)
-                        {
-                            pointValues.Add(filePointData[idFrame][idTraj].Valid ? filePointValue : null);
-                        }
-                        points.Add(pointValues.ToArray());
-
-                        // Residual
-                        // If Not Raw or Not Valid put null residual
-                        // It limit the possibilities for fuck up
-                        if (
-                            filePointData[idFrame][idTraj].Raw == false
-                            || filePointData[idFrame][idTraj].Valid == false)
-                        {
-                            residuals.Add(null);
-                        }
-                        else
-                        {
-                            residuals.Add(filePointData[idFrame][idTraj].AverageResidual);
-                        }
-
-                        //Camera Mask
-                        cameramasks.Add(filePointData[idFrame][idTraj].CameraMask);
-
-                    }
-
-                    // Parameters
-                    string labelToAdd = $"Trajectory {idTraj}";
-                    string descriptionToAdd = $"No description provided for trajectory {idTraj}.";
-                    if (fileParameterPoint != null)
-                    {
-                        // Label
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(fileParameterPoint.Labels[idTraj]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterPoint.Labels[idTraj])
-                                )
-                            {
-                                labelToAdd = fileParameterPoint.Labels[idTraj];
-                            }
-
-                        }
-                        catch (IndexOutOfRangeException) { }
-
-                        // Description
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(fileParameterPoint.Descriptions[idTraj]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterPoint.Descriptions[idTraj])
-                                )
-                            {
-                                descriptionToAdd = fileParameterPoint.Descriptions[idTraj];
-                            }
-                        }
-                        catch (IndexOutOfRangeException) { }
-                    }
-
-                    c3DPoints.Add(
-                        new C3dTrajectory
-                        {
-                            Label = labelToAdd,
-                            Description = descriptionToAdd,
-                            Point = points.To2DArray(),
-                            Residual = residuals.ToArray(),
-                            CameraMask = cameramasks.To2DArray()
-                        });
-                }
-            }
-            return c3DPoints.ToArray();
-        }
-
-        internal static C3dAnalogChannel[] GetAnalogDataFromFile(
+        internal static List<C3dAnalogChannel> GetAnalogs(
             List<float[][]> fileAnalogData,
             C3dFileParameterAnalog? fileParameterAnalog = null
             )
@@ -203,10 +109,10 @@ namespace SHARP3D.Parsing
                         ));
                 }
             }
-            return c3dAnalogChannels.ToArray();
+            return c3dAnalogChannels;
         }
 
-        internal static C3dForceplate[] GetForcePlateDataFromFile(
+        internal static List<C3dForceplate> GetForceplates(
             C3dAnalogChannel[] analogData,
             C3dFileParameterForceplate fileParameterForceplate
             )
@@ -239,7 +145,132 @@ namespace SHARP3D.Parsing
                 }
 
             }
-            return c3dForceplates.ToArray();
+            return c3dForceplates;
+        }
+
+        internal static List<C3dTrajectory> GetTrajectories(
+            List<C3dFileDataPoint[]> filePointData,
+            C3dFileParameterPoint? fileParameterPoint = null
+            )
+        {
+            List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();
+            if (filePointData.Count() != 0)
+            {
+                Vector3 tempCoordinate = new Vector3();
+                float? tempResidual = null;
+                CameraMaskVector tempCameraMask = new CameraMaskVector();
+
+                for (int idTraj = 0; idTraj < filePointData[0].Length; idTraj++)
+                {
+                    List<C3dPoint?> points = new List<C3dPoint?>();
+
+                    // Data
+                    for (int idFrame = 0; idFrame < filePointData.Count; idFrame++)
+                    {
+                        // If Point is null there is no point in going further
+                        if (filePointData[idFrame][idTraj].Valid)
+                        {
+                            // Point
+                            tempCoordinate.X = filePointData[idFrame][idTraj].Point[0];
+                            tempCoordinate.Y = filePointData[idFrame][idTraj].Point[1];
+                            tempCoordinate.Z = filePointData[idFrame][idTraj].Point[2];
+
+                            // Residual
+                            // If Not Raw or Not Valid put null residual
+                            // It limit the possibilities for fuck up
+                            if (
+                                filePointData[idFrame][idTraj].Raw == false
+                                || filePointData[idFrame][idTraj].Valid == false)
+                            {
+                                tempResidual = null;
+                            }
+                            else
+                            {
+                                tempResidual = filePointData[idFrame][idTraj].AverageResidual;
+                            }
+
+                            //Camera Mask
+                            tempCameraMask = new CameraMaskVector
+                            {
+                                Camera1 = filePointData[idFrame][idTraj].CameraMask[0],
+                                Camera2 = filePointData[idFrame][idTraj].CameraMask[1],
+                                Camera3 = filePointData[idFrame][idTraj].CameraMask[2],
+                                Camera4 = filePointData[idFrame][idTraj].CameraMask[3],
+                                Camera5 = filePointData[idFrame][idTraj].CameraMask[4],
+                                Camera6 = filePointData[idFrame][idTraj].CameraMask[5],
+                                Camera7 = filePointData[idFrame][idTraj].CameraMask[6]
+                            };
+                            points.Add(new C3dPoint
+                            {
+                                Coordinate = tempCoordinate,
+                                Residual = tempResidual,
+                                CameraMask = tempCameraMask
+                            });
+                        }
+                        else
+                        {
+                            points.Add(null);
+                        }
+                    }
+
+                    // Parameters
+                    string labelToAdd = $"Trajectory {idTraj}";
+                    string descriptionToAdd = $"No description provided for trajectory {idTraj}.";
+                    string unitToAdd = "mm";
+                    if (fileParameterPoint != null)
+                    {
+                        // Label
+                        try
+                        {
+                            if (
+                                !string.IsNullOrEmpty(fileParameterPoint.Labels[idTraj]) &&
+                                !string.IsNullOrWhiteSpace(fileParameterPoint.Labels[idTraj])
+                                )
+                            {
+                                labelToAdd = fileParameterPoint.Labels[idTraj];
+                            }
+
+                        }
+                        catch (IndexOutOfRangeException) { }
+
+                        // Description
+                        try
+                        {
+                            if (
+                                !string.IsNullOrEmpty(fileParameterPoint.Descriptions[idTraj]) &&
+                                !string.IsNullOrWhiteSpace(fileParameterPoint.Descriptions[idTraj])
+                                )
+                            {
+                                descriptionToAdd = fileParameterPoint.Descriptions[idTraj];
+                            }
+                        }
+                        catch (IndexOutOfRangeException) { }
+
+                        // Units
+                        try
+                        {
+                            if (
+                                !string.IsNullOrEmpty(fileParameterPoint.Units) &&
+                                !string.IsNullOrWhiteSpace(fileParameterPoint.Units)
+                                )
+                            {
+                                unitToAdd = fileParameterPoint.Units;
+                            }
+                        }
+                        catch (IndexOutOfRangeException) { }
+                    }
+
+                    c3DPoints.Add(
+                        new C3dTrajectory
+                        {
+                            Label = labelToAdd,
+                            Description = descriptionToAdd,
+                            Units = unitToAdd,
+                            Data = points
+                        });
+                }
+            }
+            return c3DPoints;
         }
 
         // Should be delete

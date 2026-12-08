@@ -1,6 +1,7 @@
 ﻿using SHARP3D.IO.Header;
 using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
+using SHARP3D.Parsing;
 using SHARP3D.Utils.Enum;
 
 
@@ -40,7 +41,26 @@ namespace SHARP3D
 
             Parameters = new C3dParameterSection(c3dFile.Parameters);
 
-            Data = new C3dData(c3dFile);
+            // Points
+            if (c3dFile.Data.Points.Count != 0)
+            {
+                Points = DataParser.GetTrajectories(c3dFile.Data.Points, c3dFile.Point);
+            }
+
+            // Analogs
+            if (c3dFile.Data.Analogs.Count != 0)
+            {
+                Analogs = DataParser.GetAnalogs(c3dFile.Data.Analogs, c3dFile.Analog);
+            }
+
+            // Forceplate
+            if (c3dFile.Forceplate.Used > 0 && Analogs.Count != 0)
+            {
+                Forceplates = DataParser.GetForceplates(Analogs, c3dFile.Forceplate);
+            }
+
+
+            DataParser.CleanForceplateInAnalog(c3dFile.Forceplate.Channel);
 
             Parameters.DeleteUneededParametersFromFiles();
         }
@@ -69,31 +89,129 @@ namespace SHARP3D
             Required.Analog.GeneralScale = generalScale;
         }
 
-        // TODO
-        public int AddFrame()
+        public void AddAnalogChannel(C3dAnalogChannel channelToAdd)
         {
-            return Data.Points.Length != 0 ? Data.Points[0].Residual.Length : 0;
+            foreach (C3dAnalogChannel channel in Analogs)
+            {
+                if (channel.Label == channelToAdd.Label)
+                {
+                    throw new ArgumentException($"There is already an analog channel with label {channelToAdd.Label}. Labels must be uniques");
+                }
+            }
+            List<C3dAnalogChannel> analogChannels = Analogs.ToList();
+            analogChannels.Add(channelToAdd);
+            Analogs = analogChannels.ToArray();
         }
 
-        // TODO
-        public int DeleteFrame(int idFrameToDelete)
+        public void DeleteAnalogChannels(int[] channels)
         {
-            foreach (C3dTrajectory trajectory in Data.Points)
-            {
+            List<C3dAnalogChannel> newAnalogs = new List<C3dAnalogChannel> { };
 
+            for (int idChannel = 0; idChannel < Analogs.Length; idChannel++)
+            {
+                if (!channels.Contains(idChannel))
+                {
+                    newAnalogs.Add(Analogs[idChannel]);
+                }
+            }
+            Analogs = newAnalogs.ToArray();
+        }
+
+        public void DeleteAnalogChannels(string[] channelLabels)
+        {
+            List<int> channels = new List<int>();
+
+            for (int idChannel = 0; idChannel < Analogs.Length; idChannel++)
+            {
+                foreach (string label in channelLabels)
+                {
+                    if (Analogs[idChannel].Label == label)
+                    {
+                        channels.Add(idChannel);
+                        continue;
+                    }
+                }
             }
 
-            foreach (C3dAnalogChannel channel in Data.Analogs)
-            {
+            DeleteAnalogChannels(channels.ToArray());
+        }
 
+        public void AddForceplate(C3dForceplate forceplateToAdd)
+        {
+            foreach (C3dAnalogChannel channel in forceplateToAdd.Channels)
+            {
+                foreach (C3dAnalogChannel channel2 in forceplateToAdd.Channels)
+                {
+                    if (channel.Label == channel2.Label)
+                    {
+                        throw new ArgumentException($"There is already an analog channel with label {channel.Label}. Force plate channels Labels must be uniques");
+                    }
+                }
+            }
+            List<C3dForceplate> forceplates = Forceplates.ToList();
+            forceplates.Add(forceplateToAdd);
+            Forceplates = forceplates.ToArray();
+        }
+
+        public void DeleteForceplates(int[] idPlates)
+        {
+            List<C3dForceplate> newForceplate = new List<C3dForceplate> { };
+
+            for (int idPlate = 0; idPlate < Forceplates.Length; idPlate++)
+            {
+                if (!idPlates.Contains(idPlate))
+                {
+                    newForceplate.Add(Forceplates[idPlate]);
+                }
+            }
+            Forceplates = newForceplate.ToArray();
+        }
+
+        public void AddTrajectory(C3dTrajectory trajectoryToAdd)
+        {
+            foreach (C3dTrajectory trajectory in Points)
+            {
+                if (trajectory.Label == trajectoryToAdd.Label)
+                {
+                    throw new ArgumentException($"There is already a 3D point trajectory with label {trajectory.Label}. Labels must be uniques");
+                }
+            }
+            List<C3dTrajectory> points = Points.ToList();
+            points.Add(trajectoryToAdd);
+            Points = points.ToArray();
+        }
+
+        public void DeleteTrajectories(string[] trajectoriesLabels)
+        {
+            List<int> trajectories = new List<int>();
+
+            for (int idTraj = 0; idTraj < Points.Length; idTraj++)
+            {
+                foreach (string label in trajectoriesLabels)
+                {
+                    if (Points[idTraj].Label == label)
+                    {
+                        trajectories.Add(idTraj);
+                        continue;
+                    }
+                }
             }
 
-            foreach (C3dForceplate forcePlate in Data.Forceplates)
+            DeleteTrajectories(trajectories.ToArray());
+        }
+
+        public void DeleteTrajectories(int[] trajectories)
+        {
+            List<C3dTrajectory> newPoints = new List<C3dTrajectory> { };
+
+            for (int idTraj = 0; idTraj < Points.Length; idTraj++)
             {
-
+                if (!trajectories.Contains(idTraj))
+                {
+                    newPoints.Add(Points[idTraj]);
+                }
             }
-
-            return Data.Points.Length != 0 ? Data.Points[0].Residual.Length : 0;
+            Points = newPoints.ToArray();
         }
 
         public void Save(string filePath, string fileName, FileFrameFormat fileFrameFormat = FileFrameFormat.C3D_STANDARD)
