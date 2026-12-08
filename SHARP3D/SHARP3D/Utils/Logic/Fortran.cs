@@ -35,7 +35,7 @@ namespace SHARP3D.Utils.Logic
         /// Array matrix = Fortran.VectorToMatrix&lt;short&gt;(vector, dimensions, DataType.INT16, ProcessorType.INTEL);
         /// </code>
         /// </example>
-        public static Array VectorToMatrix<T>(
+        internal static Array VectorToMatrix<T>(
             byte[] vector,
             int[] dimensions,
             DataType dataTypeFile,

@@ -1,13 +1,13 @@
-﻿using SHARP3D.Exceptions;
+﻿using SHARP3D.Decoder;
+using SHARP3D.Exceptions;
 using SHARP3D.IO.Data;
 using SHARP3D.IO.Header;
-using SHARP3D.IO.Parameter;
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
-using System.Diagnostics;
+using SHARP3D.Utils.Structure;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -26,41 +26,7 @@ namespace SHARP3D
     /// </remarks>
     public class C3dFile
     {
-        /// <summary>
-        /// The path of the C3D File.
-        /// </summary>
-        public string FilePath { get; set; }
-
-        /// <summary>
-        /// The length of the C3D File in bytes.
-        /// </summary>
-        public long FileLength { get; set; }
-
-        /// <summary>
-        /// Specifies the type of processor that was used to create the C3D file.
-        /// </summary>
-        public ProcessorType ProcessorFile { get; set; } = BitConverter.IsLittleEndian ? ProcessorType.INTEL : ProcessorType.SIG_MIPS;
-
-        /// <summary>
-        /// Gets or sets the type of processor used by the host system.
-        /// </summary>
-        public ProcessorType ProcessorHost { get; set; } = BitConverter.IsLittleEndian ? ProcessorType.INTEL : ProcessorType.SIG_MIPS;
-
-        /// <summary>
-        /// Gets or sets the data type used in the C3D file.
-        /// </summary>
-        public DataType DataTypeFile { get; set; }
-
-        /// <summary>
-        /// Gets or sets the pointer to the parameter section in the C3D file.
-        /// </summary>
-        public int PointerParameterSection { get; set; }
-
-        /// <summary>
-        /// Gets or sets the pointer to the data section in the C3D file.
-        /// </summary>
-        public int PointerDataSection { get; set; }
-
+        C3dFileInfo Info { get; set; }
         /// <summary>
         /// Gets or sets the header information of the C3D file.
         /// </summary>
@@ -74,7 +40,7 @@ namespace SHARP3D
         /// <summary>
         /// Gets or sets the collection of parameters in the C3D file.
         /// </summary>
-        public C3dFileParameterCollection ParameterCollection { get; set; }
+        public C3dFileParameterSection ParameterCollection { get; set; }
 
         
         public C3dFileParameterPoint Point { get; set; }
@@ -92,7 +58,7 @@ namespace SHARP3D
         /// <remarks>
         /// It is saved as a Class field for testing, and to help work around bad formatting from files at the moment. It might be discarded later or at least rearranged.
         /// </remarks>
-        public C3dFileDataContext DataContext { get; set; }
+        private C3dFileDataContext DataContext { get; set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFile"/> class.
@@ -118,7 +84,7 @@ namespace SHARP3D
 
             Parameters = GetParameters(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
 
-            ParameterCollection = new C3dFileParameterCollection(Parameters);
+            ParameterCollection = new C3dFileParameterSection(Parameters);
 
             Analog = SetFileAnalog();
             Point = SetFilePoint(Analog.Used, Analog.Rate);
@@ -693,7 +659,7 @@ namespace SHARP3D
             {
                 throw new InvalidOperationException("File stream is not open.");
             }
-            return C3dParameterHelper.ParametersFromFileStreams(fileStream, processorFile, pointerParameterSection, pointerDataSection);
+            return ParameterDecoder.ParametersFromFileStreams(fileStream, processorFile, pointerParameterSection, pointerDataSection);
         }
 
         /// <summary>
@@ -835,7 +801,7 @@ namespace SHARP3D
                 softwareUsed: softwareUsedForFile
                 );
 
-            return C3dFileDataHelper.FromFileStream(DataContext);
+            return DataDecoder.FromFileStream(DataContext);
         }
 
 

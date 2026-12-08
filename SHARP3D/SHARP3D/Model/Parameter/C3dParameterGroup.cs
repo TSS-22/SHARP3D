@@ -1,10 +1,11 @@
 ﻿using SHARP3D.IO.Parameter.General;
+using SHARP3D.Utils.Abstractions;
 using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
 
 namespace SHARP3D.Model.Parameter
 {
-    public class C3dParameterGroup
+    public class C3dParameterGroup: IC3dGroup
     {
         private string _name = "UNKNOWN";
         public string Name

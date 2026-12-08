@@ -1,4 +1,6 @@
-﻿namespace SHARP3D.IO.Parameter.General
+﻿using SHARP3D.Utils.Abstractions;
+
+namespace SHARP3D.IO.Parameter.General
 {
     /// <summary>
     /// Represents a group of parameters in a C3D file, including metadata and a list of parameters.
@@ -41,7 +43,7 @@
     /// </list>
     /// </para>
     /// </remarks>
-    public struct C3dFileParameterGroup : IEquatable<C3dFileParameterGroup>
+    public struct C3dFileParameterGroup : IEquatable<C3dFileParameterGroup>, IC3dGroup
     {
         /// <summary>
         /// <para>
@@ -65,7 +67,7 @@
         /// </para>
         /// The name of the group.
         /// </summary>
-        public string Name;
+        public string Name { get; set; }
 
         /// <summary>
         /// <para>

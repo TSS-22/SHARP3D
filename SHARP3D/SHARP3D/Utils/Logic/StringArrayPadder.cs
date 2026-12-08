@@ -1,9 +1,9 @@
 ﻿namespace SHARP3D.Utils.Logic
 {
-    public class StringArrayPadder
+    internal class StringArrayPadder
     {
         // Convert string array of any dimensionality (1-6D) to char array (+1 dim for characters)
-        public static Array PadStringsToChar(Array inputArray, int? maxStringLength = null)
+        internal static Array PadStringsToChar(Array inputArray, int? maxStringLength = null)
         {
             if (inputArray == null) throw new ArgumentNullException(nameof(inputArray));
 

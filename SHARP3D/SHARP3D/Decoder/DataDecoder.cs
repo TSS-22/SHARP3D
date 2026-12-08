@@ -1,9 +1,10 @@
-﻿using SHARP3D.Utils.Enum;
+﻿using SHARP3D.IO.Data;
+using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System;
 
 
-namespace SHARP3D.IO.Data
+namespace SHARP3D.Decoder
 {
     /// <summary>
     /// Provides helper methods for reading, parsing, and processing C3D file data.
@@ -12,7 +13,7 @@ namespace SHARP3D.IO.Data
     /// This class contains utility methods to simplify common operations on C3D files,
     /// such as reading data frames, processing points and analogs, and validating data integrity.
     /// </remarks>
-    public static class C3dFileDataHelper
+    public static class DataDecoder
     {
         /// <summary>
         /// Reads and parses C3D data from a file stream using the provided context.

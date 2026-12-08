@@ -1,4 +1,5 @@
 ﻿using SHARP3D.Exceptions;
+using SHARP3D.Utils.Abstractions;
 
 namespace SHARP3D.IO.Parameter.General
 {
@@ -8,7 +9,7 @@ namespace SHARP3D.IO.Parameter.General
     /// <remarks>
     /// This class provides methods to retrieve parameter indices, list group parameters, and list all groups.
     /// </remarks>
-    public class C3dFileParameterCollection
+    public class C3dFileParameterSection : IC3dParameterSection<C3dFileParameterGroup, C3dFileParameter>
     {
         private readonly Dictionary<string, (string, int)[]> _groupValuesByName = new();
         private readonly Dictionary<int, (string, int)[]> _groupValuesByIndex = new();
@@ -16,15 +17,15 @@ namespace SHARP3D.IO.Parameter.General
         private readonly Dictionary<string, int> _mapGroupStringToIndex = new();
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="C3dFileParameterCollection"/> class.
+        /// Initializes a new instance of the <see cref="C3dFileParameterSection"/> class.
         /// </summary>
-        public C3dFileParameterCollection() { }
+        public C3dFileParameterSection() { }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="C3dFileParameterCollection"/> class using a list of <see cref="C3dFileParameterGroup"/>.
+        /// Initializes a new instance of the <see cref="C3dFileParameterSection"/> class using a list of <see cref="C3dFileParameterGroup"/>.
         /// </summary>
         /// <param name="c3dFileParameters">The list of <see cref="C3dFileParameterGroup"/> to populate the collection.</param>
-        public C3dFileParameterCollection(List<C3dFileParameterGroup> c3dFileParameters) 
+        public C3dFileParameterSection(List<C3dFileParameterGroup> c3dFileParameters) 
         {
             for(int i =0; i < c3dFileParameters.Count; i++)
             {

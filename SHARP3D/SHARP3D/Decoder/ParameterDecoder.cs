@@ -4,12 +4,12 @@ using SHARP3D.Utils.Logic;
 using System.Text;
 
 
-namespace SHARP3D.IO.Parameter
+namespace SHARP3D.Decoder
 {
     /// <summary>
     /// Provides helper methods for loading, parsing, and managing C3D file parameters and parameter groups.
     /// </summary>
-    public static class C3dParameterHelper
+    public static class ParameterDecoder
     {
         /// <summary>
         /// Parses C3D parameter groups and parameters from a file stream.

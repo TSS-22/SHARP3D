@@ -1,6 +1,6 @@
 ﻿namespace SHARP3D.Utils.Logic
 {
-    public static class ArrayUtils
+    internal static class ArrayUtils
     {
         /// <summary>
         /// Multiplies a row vector (1xN) by a matrix (NxM), resulting in a row vector (1xM).
@@ -8,7 +8,7 @@
         /// <param name="vector">Row vector (1xN).</param>
         /// <param name="matrix">Matrix (NxM).</param>
         /// <returns>Resulting row vector (1xM).</returns>
-        public static float[] VecMatMultiplication(float[] vector, float[,] matrix)
+        internal static float[] VecMatMultiplication(float[] vector, float[,] matrix)
         {
             int vectorLength = vector.Length;
             int matrixRows = matrix.GetLength(0);
@@ -46,7 +46,7 @@
         /// <exception cref="ArgumentException">
         /// Thrown if <paramref name="jaggedList"/> is null, empty, or if any inner array has a different length than the first.
         /// </exception>
-        public static T[,] To2DArray<T>(this List<T[]> jaggedList)
+        internal static T[,] To2DArray<T>(this List<T[]> jaggedList)
         {
             if (jaggedList == null || jaggedList.Count == 0)
                 throw new ArgumentException("List is empty or null.");
@@ -77,7 +77,7 @@
         /// <exception cref="ArgumentException">
         /// Thrown if <paramref name="jagged3DArray"/> is null, empty, or if any inner 2D array has different dimensions than the first.
         /// </exception>
-        public static T[,,] To3DArray<T>(this List<T[,]> jagged3DArray)
+        internal static T[,,] To3DArray<T>(this List<T[,]> jagged3DArray)
         {
             if (jagged3DArray == null || jagged3DArray.Count == 0)
                 throw new ArgumentException("Jagged array is empty or null.", nameof(jagged3DArray));
@@ -131,7 +131,7 @@
         /// bool isPrimitive = IsBaseElementPrimitive(jaggedIntArray); // Returns true
         /// </code>
         /// </example>
-        public static bool IsBaseElementPrimitive(Array array)
+        internal static bool IsBaseElementPrimitive(Array array)
         {
             if (array == null)
                 return false;
@@ -150,7 +150,7 @@
             return type.IsPrimitive;
         }
 
-        public static Type GetElementType(Array array)
+        internal static Type GetElementType(Array array)
         {
             if (array == null)
                 throw new ArgumentException("Array is null.");
@@ -179,7 +179,7 @@
         /// <remarks>
         /// This method recursively drills down to the innermost element type of the array.
         /// </remarks>
-        public static Type? GetTypeBaseElement(Array array)
+        internal static Type? GetTypeBaseElement(Array array)
         {
             if (array == null)
                 return null;
@@ -223,7 +223,7 @@
         /// bool isString = IsBaseElementString(jaggedStringArray); // Returns true
         /// </code>
         /// </example>
-        public static bool IsBaseElementString(Array array)
+        internal static bool IsBaseElementString(Array array)
         {
             if (array == null)
                 return false;
@@ -246,7 +246,7 @@
         /// <typeparam name="T">Type of the array elements.</typeparam>
         /// <param name="rowMajorArray">The input row-major array.</param>
         /// <returns>A new array with column-major layout.</returns>
-        public static T[,,] ToFortranColumnMajor<T>(this T[,,] rowMajorArray)
+        internal static T[,,] ToFortranColumnMajor<T>(this T[,,] rowMajorArray)
         {
             int dim1 = rowMajorArray.GetLength(0);
             int dim2 = rowMajorArray.GetLength(1);
@@ -268,7 +268,7 @@
         /// </summary>
         /// <param name="rowMajorArray">The input row-major array.</param>
         /// <returns>A new array with column-major layout.</returns>
-        public static Array ToFortranColumnMajor(this Array rowMajorArray)
+        internal static Array ToFortranColumnMajor(this Array rowMajorArray)
         {
             if (rowMajorArray == null)
                 throw new ArgumentNullException(nameof(rowMajorArray));
@@ -316,7 +316,7 @@
             return columnMajorArray;
         }
 
-        public static float[,] IdentityMatrix(int columnNumber)
+        internal static float[,] IdentityMatrix(int columnNumber)
         {
             float[,] identityMatrix = new float[columnNumber, columnNumber];
             for (int col = 0; col < columnNumber; col++)

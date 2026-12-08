@@ -1,4 +1,5 @@
-﻿using SHARP3D.Utils.Enum;
+﻿using SHARP3D.Utils.Abstractions;
+using SHARP3D.Utils.Enum;
 
 namespace SHARP3D.IO.Parameter.General
 {
@@ -44,7 +45,7 @@ namespace SHARP3D.IO.Parameter.General
     /// </para>
     /// </remarks>
 
-    public struct C3dFileParameter : IEquatable<C3dFileParameter>
+    public struct C3dFileParameter : IEquatable<C3dFileParameter>, IC3dParameter
     {
         /// <summary>
         /// <para>
@@ -66,9 +67,9 @@ namespace SHARP3D.IO.Parameter.General
         /// <para>
         /// Byte position: 3. Length: n
         /// </para>
-        /// The name of the parameter, in ASCII character).
+        /// The name of the parameter, in ASCII character.
         /// </summary>
-        public string Name;
+        public string Name { get; set; }
 
         /// <summary>
         /// <para>
@@ -199,22 +200,21 @@ namespace SHARP3D.IO.Parameter.General
 
         public override int GetHashCode()
         {
-            unchecked
-            {
-                int hash = 17;
-                hash = hash * 23 + NameLength.GetHashCode();
-                hash = hash * 23 + Id.GetHashCode();
-                hash = hash * 23 + (Name?.GetHashCode() ?? 0);
-                hash = hash * 23 + PointerNextParameterStruct.GetHashCode();
-                hash = hash * 23 + DataTypeFile.GetHashCode();
-                hash = hash * 23 + NbOfDimensions.GetHashCode();
-                hash = hash * 23 + (Dimensions != null ? Dimensions.GetHashCode() : 0);
-                hash = hash * 23 + (Data != null ? Data.GetHashCode() : 0);
-                hash = hash * 23 + DescriptionLength.GetHashCode();
-                hash = hash * 23 + (Description?.GetHashCode() ?? 0);
-                hash = hash * 23 + Locked.GetHashCode();
-                return hash;
-            }
+            var hash = new HashCode();
+            hash.Add(NameLength);
+            hash.Add(Id);
+            hash.Add(Name);
+            hash.Add(PointerNextParameterStruct);
+            hash.Add(DataTypeFile);
+            hash.Add(NbOfDimensions);
+            if (Dimensions != null)
+                foreach (int d in Dimensions) hash.Add(d);
+            if (Data != null)
+                for (int i = 0; i < Data.Length; i++) hash.Add(Data.GetValue(i));
+            hash.Add(DescriptionLength);
+            hash.Add(Description);
+            hash.Add(Locked);
+            return hash.ToHashCode();
         }
 
         /// <summary>

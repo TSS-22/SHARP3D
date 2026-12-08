@@ -1,10 +1,11 @@
 ﻿using SHARP3D.IO.Parameter.General;
+using SHARP3D.Utils.Abstractions;
 using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
 
 namespace SHARP3D.Model.Parameter
 {
-    public class C3dParameterSection
+    public class C3dParameterSection: IC3dParameterSection<C3dParameterGroup, C3dParameter>
     {
          List<C3dParameterGroup> Groups = new List<C3dParameterGroup> { };
         
