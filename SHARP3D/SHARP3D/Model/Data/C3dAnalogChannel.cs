@@ -125,7 +125,7 @@
         /// </summary>
         /// <param name="rawValue">A raw (unscaled) sample value.</param>
         /// <returns>The corresponding physical (scaled) sample value.</returns>
-        public float GetScaleDataPoint(float rawValue) 
+        public float GetScaledDataPoint(float rawValue) 
         {
             return (rawValue - Offset) * Scale * GeneralScale;
         }
@@ -140,7 +140,7 @@
             List<float> scaledData = new List<float>();
             for (int i = 0; i < Data.Count; i++)
             {
-                scaledData.Add(GetScaleDataPoint(Data[i]));
+                scaledData.Add(GetScaledDataPoint(Data[i]));
             }
 
             return scaledData;

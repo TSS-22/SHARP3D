@@ -1,4 +1,5 @@
 ﻿using SHARP3D.Utils.Structure;
+using System.Numerics;
 
 namespace SHARP3D.Model.Data
 {
@@ -37,7 +38,7 @@ namespace SHARP3D.Model.Data
             /// The <c>POINT:LABELS</c> entry of this trajectory: the marker
             /// name as declared in the file (e.g. "LASI", "RHEE").
             /// </summary>
-            public string Label;
+            public string Label = "Unkown";
 
             /// <summary>
             /// The <c>POINT:DESCRIPTIONS</c> entry of this trajectory, or a
@@ -93,22 +94,34 @@ namespace SHARP3D.Model.Data
         {
             for (int i = 0; i < Data.Count; i++)
             {
-                if(Data != null)
+                if(Data[i] != null)
                 {
+#pragma warning disable CS8629 // Nullable value type may be null.
                     Data[i] = new Point
                     {
-                        X = Data[i].Value.X * factor,
-                        Y = Data[i].Value.Y * factor,
-                        Z = Data[i].Value.Z * factor,
+                        Coordinate = new Vector3
+                        {
+                            X = Data[i].Value.Coordinate.X * factor,
+                            Y = Data[i].Value.Coordinate.Y * factor,
+                            Z = Data[i].Value.Coordinate.Z * factor
+                        },
                         Residual = Data[i].Value.Residual.HasValue ? Data[i].Value.Residual.Value * factor : null,
-                        Camera1 = Data[i].Value.Camera1,
-                        Camera2 = Data[i].Value.Camera2,
-                        Camera3 = Data[i].Value.Camera3,
-                        Camera4 = Data[i].Value.Camera4,
-                        Camera5 = Data[i].Value.Camera5,
-                        Camera6 = Data[i].Value.Camera6,
-                        Camera7 = Data[i].Value.Camera7
+                        CameraMask = new C3dCameraMaskVector
+                        {
+                            Camera1 = Data[i].Value.CameraMask.Camera1,
+                            Camera2 = Data[i].Value.CameraMask.Camera1,
+                            Camera3 = Data[i].Value.CameraMask.Camera1,
+                            Camera4 = Data[i].Value.CameraMask.Camera1,
+                            Camera5 = Data[i].Value.CameraMask.Camera1,
+                            Camera6 = Data[i].Value.CameraMask.Camera1,
+                            Camera7 = Data[i].Value.CameraMask.Camera1      
+                        }
                     };
+#pragma warning restore CS8629 // Nullable value type may be null.
+                }
+                else
+                {
+                    Data[i] = null;
                 }                
             }
         }
