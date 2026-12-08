@@ -11,13 +11,9 @@ namespace SHARP3D.Parsing
     {
         internal static List<C3dAnalogChannel> GetAnalogs(
             List<float[][]> fileAnalogData,
-            C3dFileParameterAnalog? fileParameterAnalog = null
+            C3dFileParameterAnalog requiredParameters
             )
         {
-            if (fileParameterAnalog.Used == 0)
-            {
-                return new C3dAnalogChannel[] { };
-            }
             List<C3dAnalogChannel> c3dAnalogChannels = new List<C3dAnalogChannel>();
             if (fileAnalogData.Count() != 0)
             {
@@ -114,7 +110,7 @@ namespace SHARP3D.Parsing
 
         internal static List<C3dForceplate> GetForceplates(
             C3dAnalogChannel[] analogData,
-            C3dFileParameterForceplate fileParameterForceplate
+            C3dFileParameterForceplate requiredParameters
             )
         {
             List<C3dForceplate> c3dForceplates = new List<C3dForceplate>();
@@ -150,23 +146,27 @@ namespace SHARP3D.Parsing
 
         internal static List<C3dTrajectory> GetTrajectories(
             List<C3dFileDataPoint[]> filePointData,
-            C3dFileParameterPoint? fileParameterPoint = null
+            C3dFileParameterPoint requiredParameters
             )
         {
             List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();
+            // Check if we actually have point data (for example, not a pure analog file)
             if (filePointData.Count() != 0)
             {
-                Vector3 tempCoordinate = new Vector3();
-                float? tempResidual = null;
-                CameraMaskVector tempCameraMask = new CameraMaskVector();
-
+                
+                // The file is indexed [Frames][Traj]
                 for (int idTraj = 0; idTraj < filePointData[0].Length; idTraj++)
                 {
                     List<C3dPoint?> points = new List<C3dPoint?>();
 
                     // Data
+                    // We use the frame count of an actual fram
                     for (int idFrame = 0; idFrame < filePointData.Count; idFrame++)
                     {
+                        Vector3 tempCoordinate = new Vector3();
+                        float? tempResidual = null;
+                        CameraMaskVector tempCameraMask = new CameraMaskVector();
+
                         // If Point is null there is no point in going further
                         if (filePointData[idFrame][idTraj].Valid)
                         {
@@ -216,49 +216,34 @@ namespace SHARP3D.Parsing
                     // Parameters
                     string labelToAdd = $"Trajectory {idTraj}";
                     string descriptionToAdd = $"No description provided for trajectory {idTraj}.";
-                    string unitToAdd = "mm";
-                    if (fileParameterPoint != null)
+                    string unitToAdd = requiredParameters.Units;
+                    
+                    // Label
+                    try
                     {
-                        // Label
-                        try
+                        if (
+                            !string.IsNullOrEmpty(requiredParameters.Labels[idTraj]) &&
+                            !string.IsNullOrWhiteSpace(requiredParameters.Labels[idTraj])
+                            )
                         {
-                            if (
-                                !string.IsNullOrEmpty(fileParameterPoint.Labels[idTraj]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterPoint.Labels[idTraj])
-                                )
-                            {
-                                labelToAdd = fileParameterPoint.Labels[idTraj];
-                            }
-
+                            labelToAdd = requiredParameters.Labels[idTraj];
                         }
-                        catch (IndexOutOfRangeException) { }
 
-                        // Description
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(fileParameterPoint.Descriptions[idTraj]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterPoint.Descriptions[idTraj])
-                                )
-                            {
-                                descriptionToAdd = fileParameterPoint.Descriptions[idTraj];
-                            }
-                        }
-                        catch (IndexOutOfRangeException) { }
-
-                        // Units
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(fileParameterPoint.Units) &&
-                                !string.IsNullOrWhiteSpace(fileParameterPoint.Units)
-                                )
-                            {
-                                unitToAdd = fileParameterPoint.Units;
-                            }
-                        }
-                        catch (IndexOutOfRangeException) { }
                     }
+                    catch (IndexOutOfRangeException) { }
+
+                    // Description
+                    try
+                    {
+                        if (
+                            !string.IsNullOrEmpty(requiredParameters.Descriptions[idTraj]) &&
+                            !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idTraj])
+                            )
+                        {
+                            descriptionToAdd = requiredParameters.Descriptions[idTraj];
+                        }
+                    }
+                    catch (IndexOutOfRangeException) { }
 
                     c3DPoints.Add(
                         new C3dTrajectory
@@ -271,21 +256,6 @@ namespace SHARP3D.Parsing
                 }
             }
             return c3DPoints;
-        }
-
-        // Should be delete
-        public static void CleanForceplateInAnalog(int[][] forcePlateChannels)
-        {
-            // FORCE_PLATFORM clean up
-            List<int> channelsToDelete = new List<int>();
-            foreach (int[] channels in forcePlateChannels)
-            {
-                foreach (int channel in channels)
-                {
-                    channelsToDelete.Add(channel);
-                }
-            }
-            DeleteAnalogChannels(channelsToDelete.ToArray());
         }
     }
 }

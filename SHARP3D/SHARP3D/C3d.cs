@@ -65,6 +65,20 @@ namespace SHARP3D
             Parameters.DeleteUneededParametersFromFiles();
         }
 
+        private static void DeleteForceplatesInAnalog()
+        {
+            // FORCE_PLATFORM clean up
+            List<int> channelsToDelete = new List<int>();
+            foreach (int[] channels in forcePlateChannels)
+            {
+                foreach (int channel in channels)
+                {
+                    channelsToDelete.Add(channel);
+                }
+            }
+            DeleteAnalogChannels(channelsToDelete.ToArray());
+        }
+
         public void ChangeGeneralScale(float generalScale)
         {
             foreach (C3dAnalogChannel channel in Data.Analogs)
