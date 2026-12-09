@@ -9,12 +9,9 @@ namespace SHARP3D.IO.Parameter.General
     /// <remarks>
     /// This class provides methods to retrieve parameter indices, list group parameters, and list all groups.
     /// </remarks>
-    public class C3dFileParameterSection : IC3dParameterSection<C3dFileParameterGroup, C3dFileParameter>
+    public class C3dFileParameterSection: IC3dParameterSection<C3dFileParameterGroup, C3dFileParameter>
     {
-        private readonly Dictionary<string, (string, int)[]> _groupValuesByName = new();
-        private readonly Dictionary<int, (string, int)[]> _groupValuesByIndex = new();
-        private readonly Dictionary<int, string> _mapGroupIndexToString = new();
-        private readonly Dictionary<string, int> _mapGroupStringToIndex = new();
+        public List<C3dFileParameterGroup> Groups { get; private set; } = new List<C3dFileParameterGroup> { };
 
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFileParameterSection"/> class.
@@ -46,20 +43,7 @@ namespace SHARP3D.IO.Parameter.General
             }
         }
 
-        // TODO: All that + delete
-        //public void AddParameter(string name, int index, object data)
-        //{
-        //    Dictionary<string, uint> parameter = new  (name, index, data);
-        //    _byName.Add(name, parameter);
-        //    _byIndex.Add(index, parameter);
-        //}
-
-        //public void AddGroup(string groupName, int groupIndex)
-        //{
-        //    if
-        //}
-
-        //public void AddParameterToGroup(string groupName, string parameterName, uint parameterIndex) { }
+        
 
         /// <summary>
         /// Gets the index of a parameter within a specified group.
