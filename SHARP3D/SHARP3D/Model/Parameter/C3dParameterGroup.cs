@@ -22,7 +22,7 @@ namespace SHARP3D.Model.Parameter
             }
         }
 
-        public string Description = "No Description provided.";
+        public string Description { get; set; } = "No Description provided.";
         public List<C3dParameter> Parameters { get; set; } = new List<C3dParameter> { };
         public bool Locked = false;
 

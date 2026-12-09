@@ -35,9 +35,6 @@
             throw new ArgumentException($"Parameter group with name '{groupName.ToUpper()}' not found in section.");
         }
 
-        
-
-
         public void DeleteGroup(string groupName)
         {
             bool removed = Groups.RemoveAll(p => p.Name == groupName.ToUpper()) > 0;
@@ -93,7 +90,7 @@
             }
         }
 
-        public string DisplayStringParameterTree()
+        public string DisplayTreeListParameters()
         {
             string parameterTree = "------\nGroups and Parameters:\n------\n";
 
@@ -110,7 +107,7 @@
             return parameterTree;
         }
 
-        public string DisplayStringListParameters(TGroup group)
+        public string DisplayTreeListParametersFromGroup(TGroup group)
         {
             string parameters = $"------\n{group.Name}:\n------\n";
 
@@ -123,11 +120,11 @@
             return parameters;
         }
 
-        public string DisplayStringListParameters(string groupName)
+        public string DisplayTreeListParametersFromGroup(string groupName)
         {
             try
             {
-                return DisplayStringListParameters(GetGroup(groupName));
+                return DisplayTreeListParametersFromGroup(GetGroup(groupName));
             }
             catch (ArgumentException ex)
             {
@@ -136,7 +133,7 @@
 
         }
 
-        public string DisplayStringListGroups()
+        public string DisplayTreeListGroups()
         {
             string parameterTree = "------\nGroups:\n------\n";
 
@@ -148,19 +145,19 @@
             return parameterTree;
         }
 
-        public Dictionary<string, string[]> GetStringParameterTree()
+        public Dictionary<string, string[]> GetTreeListParameterSection()
         {
             Dictionary<string, string[]> parameterTree = new Dictionary<string, string[]>();
 
             foreach (TGroup group in Groups)
             {
-                parameterTree.Add(group.Name, GetStringListParameters(group.Name));
+                parameterTree.Add(group.Name, GetTreeListParametersFromGroup(group.Name));
             }
 
             return parameterTree;
         }
 
-        public string[] GetStringListParameters(TGroup group)
+        public string[] GetTreeListParametersFromGroup(TGroup group)
         {
             List<string> parametersNameList = new List<string>();
             foreach (TParam parameter in group.Parameters)
@@ -170,11 +167,11 @@
             return parametersNameList.ToArray();
         }
 
-        public string[] GetStringListParameters(string groupName)
+        public string[] GetTreeListParametersFromGroup(string groupName)
         {
             try
             {
-                return GetStringListParameters(GetGroup(groupName));
+                return GetTreeListParametersFromGroup(GetGroup(groupName));
             }
             catch (ArgumentException ex)
             {
@@ -183,7 +180,7 @@
 
         }
 
-        public string[] GetStringListGroups()
+        public string[] GetTreeListGroups()
         {
             List<string> groupsNameList = new List<string>();
             foreach (TGroup group in Groups)
