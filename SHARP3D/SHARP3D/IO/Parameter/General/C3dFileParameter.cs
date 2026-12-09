@@ -53,7 +53,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The length of the parameter's name.
         /// </summary>
-        public sbyte NameLength;
+        public sbyte NameLength { get; set; }
 
         /// <summary>
         /// <para>
@@ -61,7 +61,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The unique identifier of the parameter.
         /// </summary>
-        public int Id;
+        public int Id { get; set; }
 
         /// <summary>
         /// <para>
@@ -77,7 +77,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// An unsigned integer pointer to the next parameter structure in the C3D file.
         /// </summary>
-        public int PointerNextParameterStruct;
+        public int PointerNextParameterStruct { get; set; }
 
         /// <summary>
         /// <para>
@@ -85,7 +85,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The data type of the parameter.
         /// </summary>
-        public DataType DataTypeFile;
+        public DataType DataTypeFile { get; set; }
 
         /// <summary>
         /// <para>
@@ -93,7 +93,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The number of dimensions of the parameter's data.
         /// </summary>
-        public int NbOfDimensions;
+        public int NbOfDimensions { get; set; }
 
         /// <summary>
         /// <para>
@@ -101,7 +101,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The dimensions of the parameter's data. This can be null if the parameter has no dimensions.
         /// </summary>
-        public int[]? Dimensions;
+        public int[]? Dimensions { get; set; }
 
         /// <summary>
         /// <para>
@@ -109,7 +109,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The data associated with the parameter.
         /// </summary>
-        public Array Data;
+        public Array Data { get; set; }
 
         /// <summary>
         /// <para>
@@ -117,7 +117,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The length of the parameter's description.
         /// </summary>
-        public int DescriptionLength;
+        public int DescriptionLength { get; set; }
 
         /// <summary>
         /// <para>
@@ -125,12 +125,12 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The description of the parameter.
         /// </summary>
-        public string Description;
+        public string Description { get; set; }
 
         /// <summary>
         /// Indicates whether the parameter is locked.
         /// </summary>
-        public bool Locked;
+        public bool Locked { get; set; }
 
         /// <summary>
         /// Determines whether the current <see cref="C3dFileParameter"/> instance is equal to another <see cref="C3dFileParameter"/> instance.

@@ -43,7 +43,7 @@ namespace SHARP3D.IO.Parameter.General
     /// </list>
     /// </para>
     /// </remarks>
-    public struct C3dFileParameterGroup : IEquatable<C3dFileParameterGroup>, IC3dGroup
+    public struct C3dFileParameterGroup : IEquatable<C3dFileParameterGroup>, IC3dGroup<C3dFileParameter>
     {
         /// <summary>
         /// <para>
@@ -51,7 +51,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The length of the group's name.
         /// </summary>
-        public sbyte NameLength;
+        public sbyte NameLength { get; set; }
 
         /// <summary>
         /// <para>
@@ -59,7 +59,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The unique identifier of the group.
         /// </summary>
-        public int Id;
+        public int Id { get; set; }
 
         /// <summary>
         /// <para>
@@ -73,9 +73,9 @@ namespace SHARP3D.IO.Parameter.General
         /// <para>
         /// Byte position: 3 + n. Length: 2
         /// </para>
-        /// A pointer to the next parameter group structure in the C3D file.
+        /// A pointer to the next parameter group structure in the C3D file. It indicates the number of byte from the pointer position to the next data structure
         /// </summary>
-        public int PointerNextParameterStruct; // From the pointer position to the next data structure
+        public int PointerNextParameterStruct { get; set; } // 
 
         /// <summary>
         /// <para>
@@ -83,7 +83,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The length of the group's description.
         /// </summary>
-        public int DescriptionLength;
+        public int DescriptionLength { get; set; }
 
         /// <summary>
         /// <para>
@@ -94,22 +94,22 @@ namespace SHARP3D.IO.Parameter.General
         /// <remarks>
         /// TODO: Check if it is necessary to make the distinction between <see cref="DescriptionLength"/> and <see cref="ActualDescriptionLength"/>.
         /// </remarks>
-        public long ActualDescriptionLength; // Because of UTF-8. TODO: Check if it is necessary to make the distinction.
+        public long ActualDescriptionLength { get; set; } // Because of UTF-8. TODO: Check if it is necessary to make the distinction.
 
         /// <summary>
         /// The description of the group.
         /// </summary>
-        public string Description;
+        public string Description { get; set; }
 
         /// <summary>
         /// Indicates whether the group is locked.
         /// </summary>
-        public bool Locked; // For later and the correctors
+        public bool Locked { get; set; }
 
         /// <summary>
         /// The list of parameters contained in this group.
         /// </summary>
-        public List<C3dFileParameter> Parameters;
+        public List<C3dFileParameter> Parameters { get; set; }
 
         /// <summary>
         /// Determines whether the current <see cref="C3dFileParameterGroup"/> instance is equal to another <see cref="C3dFileParameterGroup"/> instance.
