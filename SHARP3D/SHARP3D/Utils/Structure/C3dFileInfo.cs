@@ -2,7 +2,7 @@
 
 namespace SHARP3D.Utils.Structure
 {
-    public struct C3dFileInfo
+    public class C3dFileInfo
     {
         /// <summary>
         /// The path of the C3D File.

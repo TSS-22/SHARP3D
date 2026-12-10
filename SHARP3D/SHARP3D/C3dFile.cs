@@ -66,21 +66,26 @@ namespace SHARP3D
         /// <param name="fileStream">The file stream to read the C3D file from.</param>
         public C3dFile(string filePath)
         {
-            FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
+            FileStream fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
             try
             {
-                FilePath = fileStream.Name;
-                FileLength = fileStream.Length;
-                ProcessorFile = ReadProcessorByte(fileStream);
-                float tempPointScale = GetPointScale(fileStream, ProcessorFile);
-                DataTypeFile = tempPointScale < 0 ? DataType.FLOAT32 : DataType.INT16;
+                Info.FilePath = filePath;
+                Info.FileLength = fileStream.Length;
+                Info.ProcessorFile = ReadProcessorByte(fileStream);
+                // The Point scale is only correct in 24% of the test file provided by the C3D organisation.
+                // Due to this we recompute it later on to its true value.
+                float tempPointScale = GetPointScale(fileStream, Info.ProcessorFile);
+                Info.DataTypeFile = tempPointScale < 0 ? DataType.FLOAT32 : DataType.INT16;
 
-                Header = GetHeader(fileStream, ProcessorFile);
+                // I was getting the 512 first byte of the file and then feed it. Might as well keep doing it. It is just 512 Bytes so nothing on the RAM. If it seems better to do it in filestream, do so though.
+                byte[] headersBytes = new byte[512];
+                c3dStream.ReadExactly(headersBytes, 0, 512);
+                Header = HeaderDecoder.FromBinaries(headersBytes, processorFile);
 
                 PointerParameterSection = Header.PointerParameterSection;
                 PointerDataSection = Header.PointerDataSection;
 
-                Parameters = GetParameters(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
+                Parameters = ParameterDecoder.ParametersFromFileStreams(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
 
                 ParameterCollection = new C3dFileParameterSection(Parameters);
 
@@ -104,7 +109,7 @@ namespace SHARP3D
                 // Not the mistake, or the wishful thinking of the entity creating the file.
                 Point.Frames = Data.Points.Count;
                 // We make the choice of recomputing the scale factor
-                Point.Scale = ComputeScaleFactor();
+                Point.Scale = GetScaleFactor();
                 // It is usefull to have access to such value later on.
                 Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
             }
@@ -383,7 +388,7 @@ namespace SHARP3D
         {
             C3dFileRequiredPoint filePoint = new C3dFileRequiredPoint();
 
-            filePoint.Frames = GetRightAmountOfFrames();
+            filePoint.Frames = GetFrame();
             filePoint.Rate = GetParameter("point", "rate").Data?.GetValue(0) as float? ?? 0f;
             filePoint.Scale = Header.ScaleFactor;
             
@@ -625,42 +630,11 @@ namespace SHARP3D
         }
 
         /// <summary>
-        /// Reads the header information from the C3D file.
-        /// </summary>
-        /// <param name="fileStream">The file stream to read from.</param>
-        /// <param name="processorFile">The processor type used to create the C3D file.</param>
-        /// <returns>A <see cref="C3dFileHeader"/> object containing the header information.</returns>
-        internal C3dFileHeader GetHeader(FileStream fileStream, ProcessorType processorFile)
-        {
-            fileStream.Seek(0, SeekOrigin.Begin);
-            byte[] headerBinaries = ReadHeaderBinaries(fileStream);
-            return C3dFileHeader.FromBinaries(headerBinaries, processorFile);
-        }
-
-        /// <summary>
-        /// Reads the parameters from the C3D file.
-        /// </summary>
-        /// <param name="fileStream">The file stream to read from.</param>
-        /// <param name="processorFile">The processor type used to create the C3D file.</param>
-        /// <param name="pointerParameterSection">The pointer to the parameter section.</param>
-        /// <param name="pointerDataSection">The pointer to the data section.</param>
-        /// <returns>A list of <see cref="C3dParameterGroup"/> objects containing the parameters.</returns>
-        /// <exception cref="InvalidOperationException">Thrown if the file stream is not open.</exception>
-        internal List<C3dFileParameterGroup> GetParameters(FileStream fileStream, ProcessorType processorFile, int pointerParameterSection, int pointerDataSection)
-        {
-            if (fileStream == null)
-            {
-                throw new InvalidOperationException("File stream is not open.");
-            }
-            return ParameterDecoder.ParametersFromFileStreams(fileStream, processorFile, pointerParameterSection, pointerDataSection);
-        }
-
-        /// <summary>
         /// Gets the pointer to the parameter section in the C3D file.
         /// </summary>
         /// <param name="c3dStream">The file stream to read from.</param>
         /// <returns>The pointer to the parameter section.</returns>
-        internal static int GetParameterSectionPointer(FileStream c3dStream)
+        internal int GetParameterSectionPointer(FileStream c3dStream)
         {
             c3dStream.Seek(0, SeekOrigin.Begin);
             return (c3dStream.ReadByte() - 1) * 512;
@@ -672,7 +646,7 @@ namespace SHARP3D
         /// <param name="c3dStream">The file stream to read from.</param>
         /// <param name="processor">The processor type used to create the C3D file.</param>
         /// <returns>The pointer to the data section.</returns>
-        internal static int GetDataSectionPointer(FileStream c3dStream, ProcessorType processor)
+        internal int GetDataSectionPointer(FileStream c3dStream, ProcessorType processor)
         {
             byte[] pointerToData = new byte[2];
             c3dStream.Seek(16, SeekOrigin.Begin);
@@ -685,7 +659,7 @@ namespace SHARP3D
         /// </summary>
         /// <param name="c3dStream">The file stream to read from.</param>
         /// <returns>The processor type used to create the C3D file.</returns>
-        internal static ProcessorType ReadProcessorByte(FileStream c3dStream)
+        internal ProcessorType ReadProcessorByte(FileStream c3dStream)
         {
             int parameterSectionPointer = GetParameterSectionPointer(c3dStream);
             c3dStream.Seek(parameterSectionPointer + 3, SeekOrigin.Begin);
@@ -707,17 +681,7 @@ namespace SHARP3D
         }
 
 
-        /// <summary>
-        /// Reads the header binaries from the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <returns>A byte array containing the header binaries.</returns>
-        internal static byte[] ReadHeaderBinaries(FileStream c3dStream)
-        {
-            byte[] headers = new byte[512];
-            c3dStream.ReadExactly(headers, 0, 512);
-            return headers;
-        }
+        
 
         /// <summary>
         /// Gets a parameter from the C3D file by its group and parameter name.
@@ -817,49 +781,13 @@ namespace SHARP3D
             }
         }
 
-        /// <summary>
-        /// Determines the correct number of frames in a C3D file by attempting to retrieve the value
-        /// from multiple parameter sources, as specified in the C3D User Guide.
-        /// </summary>
-        /// <remarks>
-        /// The function follows the C3D User Guide's recommendations for determining the number of frames:
-        /// <list type="number">
-        ///   <item>
-        ///     <description>
-        ///       Attempts to retrieve the value from the "point/long_frames" parameter (pages 93-94).
-        ///       If successful, returns the value; otherwise, proceeds to the next method.
-        ///     </description>
-        ///   </item>
-        ///   <item>
-        ///     <description>
-        ///       Attempts to calculate the number of frames using the "trial/actual_start_field" and
-        ///       "trial/actual_end_field" parameters (pages 99-101). The number of frames is calculated as:
-        ///       <code>
-        ///         (lastFrame - firstFrame + 1)
-        ///       </code>
-        ///       where <c>firstFrame</c> and <c>lastFrame</c> are derived from the parameter values.
-        ///     </description>
-        ///   </item>
-        ///   <item>
-        ///     <description>
-        ///       Falls back to retrieving the value from the "point/frames" parameter (page 66).
-        ///       If all else fails, returns 0 as a default value.
-        ///     </description>
-        ///   </item>
-        /// </list>
-        /// </remarks>
-        /// <returns>
-        /// The number of frames in the C3D file, as determined by the first successfully retrieved or calculated value.
-        /// Returns 0 if no valid value can be determined.
-        /// </returns>
-        /// <exception cref="ParameterNotFoundException">
-        /// Thrown internally if a parameter is not found, but caught and ignored to allow fallback to other methods.
-        /// </exception>
-        internal int GetRightAmountOfFrames() {
+   
+        internal int GetFrame() {
             // As per page 93 and 94 of the C3D User Guide
+            Parameters.
             try
             {
-                int frameNumber = GetPointFrameValue("long_frames");
+                int frameNumber = GetObjectToNumericValue(GetParameter("point", "long_frames").Data?.GetValue(0));
                 if (frameNumber > 0)
                 {
                     return frameNumber;
@@ -893,22 +821,22 @@ namespace SHARP3D
                 int frameCount;
                 try
                 {
-                    firstFrame = GetFrameValue(trialActualStartField.Data.GetValue(0)) + GetFrameValue(trialActualStartField.Data.GetValue(1)) * 65535;
+                    firstFrame = GetObjectToNumericValue(trialActualStartField.Data.GetValue(0)) + GetObjectToNumericValue(trialActualStartField.Data.GetValue(1)) * 65535;
                 }
                 catch(ArgumentException ex)
                 {
                     // To make Sample34 work
-                    firstFrame = GetFrameValue(trialActualStartField.Data.GetValue(0,0)) + GetFrameValue(trialActualStartField.Data.GetValue(0,1)) * 65535;
+                    firstFrame = GetObjectToNumericValue(trialActualStartField.Data.GetValue(0,0)) + GetObjectToNumericValue(trialActualStartField.Data.GetValue(0,1)) * 65535;
                 }
 
                 try
                 {
-                    lastFrame = GetFrameValue(trialActualEndField.Data.GetValue(0)) + GetFrameValue(trialActualEndField.Data.GetValue(1)) * 65535;
+                    lastFrame = GetObjectToNumericValue(trialActualEndField.Data.GetValue(0)) + GetObjectToNumericValue(trialActualEndField.Data.GetValue(1)) * 65535;
                 }
                 catch(ArgumentException ex)
                 {
                     // To make Sample34 work
-                    lastFrame = GetFrameValue(trialActualEndField.Data.GetValue(0,0)) + GetFrameValue(trialActualEndField.Data.GetValue(0,1)) * 65535;
+                    lastFrame = GetObjectToNumericValue(trialActualEndField.Data.GetValue(0,0)) + GetObjectToNumericValue(trialActualEndField.Data.GetValue(0,1)) * 65535;
                 }
 
                 if ((firstFrame <0) || (lastFrame < 0))
@@ -937,7 +865,7 @@ namespace SHARP3D
             catch (C3dBadFrameNumberFormatingException) { }
 
             // As per page 66 of the C3D User Guide
-            return GetPointFrameValue("frames");
+            return GetObjectToNumericValue(GetParameter("point", "frames").Data?.GetValue(0));
         }
 
         /// <summary>
@@ -948,7 +876,7 @@ namespace SHARP3D
         /// The integer value of the object if it is an int, float, or double.
         /// If the object is null or of an unsupported type, returns 0.
         /// </returns>
-        internal int GetFrameValue(object? value)
+        internal int GetObjectToNumericValue(object? value)
         {
             return value switch
             {
@@ -957,39 +885,6 @@ namespace SHARP3D
                 double d => (int)d,
                 _ => 0 // Default value if none of the above
             };
-        }
-
-        /// <summary>
-        /// Retrieves the frame value from a specified POINT parameter in a C3D file.
-        /// </summary>
-        /// <param name="parameter">
-        /// The name of the POINT parameter to retrieve the frame value from.
-        /// Valid values are "frames" and "long_frames".
-        /// </param>
-        /// <returns>
-        /// The integer frame value extracted from the specified parameter.
-        /// </returns>
-        /// <exception cref="ArgumentException">
-        /// Thrown if the provided parameter is not "frames" or "long_frames".
-        /// </exception>
-        /// <remarks>
-        /// This method internally uses <see cref="GetFrameValue(object?)"/> to handle the conversion of the parameter value to an integer.
-        /// </remarks>
-        internal int GetPointFrameValue(string parameter)
-        {
-            object? frameNumber;
-            switch (parameter.ToLower())
-            {
-                case "frames":
-                    frameNumber = GetParameter("point", "frames").Data?.GetValue(0);
-                    return GetFrameValue(frameNumber);
-
-                case "long_frames":
-                    frameNumber = GetParameter("point", "long_frames").Data?.GetValue(0);
-                    return GetFrameValue(frameNumber);
-                default:
-                    throw new ArgumentException("Wrong POINT:XXXX for retriving Frames number.");
-            }
         }
 
 
@@ -1045,12 +940,14 @@ namespace SHARP3D
             }
         }
 
-        internal float ComputeScaleFactor()
+        // If I Get it by computation, then I should only get it this way and not store it ?
+        // C3D fucking sucks ass
+        internal float GetScaleFactor()
         {
             float maxValue = 0f;
-            foreach (C3dFileDataPoint[] points in Data.Points)
+            foreach (C3dFileTrajectory[] points in Data.Points)
             {
-                foreach (C3dFileDataPoint point in points)
+                foreach (C3dFileTrajectory point in points)
                 {
                     foreach (float dataPoint in point.Point)
                     {
@@ -1063,6 +960,7 @@ namespace SHARP3D
             }
             return maxValue / 32000;
         }
+
 
     }
 }

@@ -33,7 +33,7 @@ namespace SHARP3D.Decoder
             // TODO: Add the check for AnalogSamplePerFrame, total number of analog sample must be a mutliple of this. In the way the c3d file is done there is a better way to check for that I think
             context.C3dStream.Seek(context.PointerDataSection, SeekOrigin.Begin);
 
-            List<C3dFileDataPoint[]> points = new List<C3dFileDataPoint[]>();
+            List<C3dFileTrajectory[]> points = new List<C3dFileTrajectory[]>();
             List<float[][]> analogs = new List<float[][]>();
             int maxAnalogSample = 0;
 
@@ -41,7 +41,7 @@ namespace SHARP3D.Decoder
             {
                 try
                 {
-                    (C3dFileDataPoint[], float[][], int) frame;
+                    (C3dFileTrajectory[], float[][], int) frame;
                     switch (context.DataTypeFile)
                     {
                         case DataType.INT16:
@@ -209,10 +209,10 @@ namespace SHARP3D.Decoder
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame and maximum value of the raw sample.</returns>
-        internal static (C3dFileDataPoint[], float[][], int) ReadDataFrameInt16(C3dFileDataContext context) 
+        internal static (C3dFileTrajectory[], float[][], int) ReadDataFrameInt16(C3dFileDataContext context) 
         {
             
-            List<C3dFileDataPoint> points = new List<C3dFileDataPoint>();
+            List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
             List<float[]> analogs = new List<float[]>();
             // This is used to compute ANALOG:BITS. 
             // We need the maximum value of raw analog sample to "guesstimate" the bit resolution of the ADC used for acquistion.
@@ -257,7 +257,7 @@ namespace SHARP3D.Decoder
                 //double result = Math.Round((double)trajectory.Residual[idFrame], decimalPlaces);
                 float averageResidual = (float)Math.Round(residualInt * context.PointScaleFactor, decimalPlaces);
 
-                points.Add(new C3dFileDataPoint 
+                points.Add(new C3dFileTrajectory 
                 {
                     Point = pointValues.ToArray(),
                     AverageResidual = averageResidual,
@@ -313,10 +313,10 @@ namespace SHARP3D.Decoder
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame.</returns>
-        internal static (C3dFileDataPoint[], float[][], int) ReadDataFrameFloat32(C3dFileDataContext context) 
+        internal static (C3dFileTrajectory[], float[][], int) ReadDataFrameFloat32(C3dFileDataContext context) 
         {
             
-            List<C3dFileDataPoint> points = new List<C3dFileDataPoint>();
+            List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
             List<float[]> analogs = new List<float[]>();
             // This is used to compute ANALOG:BITS. 
             // We need the maximum value of raw analog sample to "guesstimate" the bit resolution of the ADC used for acquistion.
@@ -384,7 +384,7 @@ namespace SHARP3D.Decoder
                 int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(context.PointScaleFactor)));
                 //double result = Math.Round((double)trajectory.Residual[idFrame], decimalPlaces);
                 float averageResidual = (float)Math.Round(residualInt * context.PointScaleFactor, decimalPlaces);
-                points.Add(new C3dFileDataPoint
+                points.Add(new C3dFileTrajectory
                 {
                     Point = pointValues.ToArray(),
                     AverageResidual = averageResidual,

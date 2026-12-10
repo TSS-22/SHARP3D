@@ -8,7 +8,7 @@ namespace SHARP3D.IO.Parameter.General
     /// <remarks>
     /// This class provides methods to retrieve parameter indices, list group parameters, and list all groups.
     /// </remarks>
-    public class C3dFileParameterSection : IC3dParameterSection<C3dFileParameterGroup, C3dFileParameter>
+    public class C3dFileParameterSection : C3dParameterSectionBase<C3dFileParameterGroup, C3dFileParameter>
     {
         public List<C3dFileParameterGroup> Groups { get; private set; } = new List<C3dFileParameterGroup> { };
 
@@ -38,13 +38,8 @@ namespace SHARP3D.IO.Parameter.General
             List<C3dFileParameter>? parameters = null
             )
         {
-            foreach (C3dFileParameterGroup group in Groups)
-            {
-                if (group.Name == name.ToUpper())
-                {
-                    throw new ArgumentException($"A parameter group with the name '{name.ToUpper()}' already exists in section.");
-                }
-            }
+            if (TryGetGroup(name) != null)
+                throw new ArgumentException($"A parameter group named '{name}' already exists in section.");
 
             Groups.Add(new C3dFileParameterGroup
             {

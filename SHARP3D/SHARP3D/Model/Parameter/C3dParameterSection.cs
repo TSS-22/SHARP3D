@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace SHARP3D.Model.Parameter
 {
-    public class C3dParameterSection: IC3dParameterSection<C3dParameterGroup, C3dParameter>
+    public class C3dParameterSection: C3dParameterSectionBase<C3dParameterGroup, C3dParameter>
     {
         public List<C3dParameterGroup> Groups { get; private set; } = new List<C3dParameterGroup> { };
         

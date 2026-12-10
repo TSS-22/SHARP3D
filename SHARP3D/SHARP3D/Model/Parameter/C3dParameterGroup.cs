@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace SHARP3D.Model.Parameter
 {
-    public class C3dParameterGroup: IC3dGroup<C3dParameter>
+    public class C3dParameterGroup: C3dGroupBase<C3dParameter>
     {
         private string _name = "UNKNOWN"; 
         public string Name

@@ -119,7 +119,7 @@ namespace SHARP3D.IO.Data
         /// </summary>
         /// <param name="analogChannelScale">The scale factors applied to individual analog channels.</param>
         /// <param name="analogOffset">The offset for analog data in the C3D file.</param>
-        /// <param name="analogSamplePerFrame">The number of analog sample in each frame.</param>
+        /// <param name="analogframePerFrame">The number of analog sample in each frame.</param>
         /// <param name="analogFormat">The analog flag format.</param>
         /// <param name="softwareUsed">The software used to create the C3D file.</param>
         /// <exception cref="Exception">

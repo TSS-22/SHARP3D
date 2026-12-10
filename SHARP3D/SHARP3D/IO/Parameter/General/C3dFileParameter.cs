@@ -45,7 +45,7 @@ namespace SHARP3D.IO.Parameter.General
     /// </para>
     /// </remarks>
 
-    public struct C3dFileParameter : IEquatable<C3dFileParameter>, IC3dParameter
+    public class C3dFileParameter : IEquatable<C3dFileParameter>, C3dParameterBase
     {
         /// <summary>
         /// <para>

@@ -145,7 +145,7 @@ namespace SHARP3D.Parsing
         }
 
         internal static List<C3dTrajectory> GetTrajectories(
-            List<C3dFileDataPoint[]> filePointData,
+            List<C3dFileTrajectory[]> filePointData,
             C3dFileRequiredPoint requiredParameters
             )
         {

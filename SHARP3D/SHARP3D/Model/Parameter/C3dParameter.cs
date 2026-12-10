@@ -25,7 +25,7 @@ namespace SHARP3D.Model.Parameter
     /// rules of that group.
     /// </para>
     /// </remarks>
-    public class C3dParameter : IC3dParameter
+    public class C3dParameter : C3dParameterBase
     {
         /// <summary>
         /// The name of the group this parameter belongs to (e.g. "POINT").
