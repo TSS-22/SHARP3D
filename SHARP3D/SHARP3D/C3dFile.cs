@@ -8,6 +8,7 @@ using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
+using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -26,26 +27,20 @@ namespace SHARP3D
     /// </remarks>
     public class C3dFile
     {
-        C3dFileInfo Info { get; set; }
+        public C3dFileInfo Info { get; set; }
         /// <summary>
         /// Gets or sets the header information of the C3D file.
         /// </summary>
         public C3dFileHeader Header { get; set; } = new C3dFileHeader();
 
         /// <summary>
-        /// Gets or sets the list of parameter groups in the C3D file.
-        /// </summary>
-        public List<C3dFileParameterGroup> Parameters { get; set; }
-
-        /// <summary>
         /// Gets or sets the collection of parameters in the C3D file.
         /// </summary>
-        public C3dFileParameterSection ParameterCollection { get; set; }
+        public C3dFileParameterSection Parameters { get; set; }
 
-        
-        public C3dFileParameterPoint Point { get; set; }
-        public C3dFileParameterAnalog Analog { get; set; }
-        public C3dFileParameterForceplate Forceplate { get; set; }
+        public C3dFileRequiredPoint Point { get; set; }
+        public C3dFileRequiredAnalog Analog { get; set; }
+        public C3dFileRequiredForceplate Forceplate { get; set; }
 
         /// <summary>
         /// Gets or sets the data contained in the C3D file.
@@ -69,66 +64,65 @@ namespace SHARP3D
         /// Initializes a new instance of the <see cref="C3dFile"/> class with the specified file stream.
         /// </summary>
         /// <param name="fileStream">The file stream to read the C3D file from.</param>
-        internal C3dFile(FileStream fileStream)
+        public C3dFile(string filePath)
         {
-            FilePath = fileStream.Name;
-            FileLength = fileStream.Length;
-            ProcessorFile = ReadProcessorByte(fileStream); 
-            float tempPointScale = GetPointScale(fileStream, ProcessorFile);
-            DataTypeFile = tempPointScale < 0 ? DataType.FLOAT32 : DataType.INT16;
-
-            Header = GetHeader(fileStream, ProcessorFile);
-
-            PointerParameterSection = Header.PointerParameterSection;
-            PointerDataSection = Header.PointerDataSection;
-
-            Parameters = GetParameters(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
-
-            ParameterCollection = new C3dFileParameterSection(Parameters);
-
-            Analog = SetFileAnalog();
-            Point = SetFilePoint(Analog.Used, Analog.Rate);
-            Analog.AnalogframePerFrame = GetAnalogframesPerFrame(Point.Rate, Analog.Rate);
-            
-            // We put it last because it needs some values from Analog.
-            Forceplate = setFileForceplate();
-
-            int tempAnalogBits = 12;
-            (Data, tempAnalogBits) = GetDataAndBit(fileStream, ProcessorFile, DataTypeFile, Header.ScaleFactor);
-            
-            // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
-            //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
-            if (Analog.Bits == 0)
+            FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
+            try
             {
-                Analog.Bits = tempAnalogBits;
+                FilePath = fileStream.Name;
+                FileLength = fileStream.Length;
+                ProcessorFile = ReadProcessorByte(fileStream);
+                float tempPointScale = GetPointScale(fileStream, ProcessorFile);
+                DataTypeFile = tempPointScale < 0 ? DataType.FLOAT32 : DataType.INT16;
+
+                Header = GetHeader(fileStream, ProcessorFile);
+
+                PointerParameterSection = Header.PointerParameterSection;
+                PointerDataSection = Header.PointerDataSection;
+
+                Parameters = GetParameters(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
+
+                ParameterCollection = new C3dFileParameterSection(Parameters);
+
+                Analog = SetFileAnalog();
+                Point = SetFilePoint(Analog.Used, Analog.Rate);
+                Analog.AnalogframePerFrame = GetAnalogframesPerFrame(Point.Rate, Analog.Rate);
+
+                // We put it last because it needs some values from Analog.
+                Forceplate = setFileForceplate();
+
+                int tempAnalogBits = 12;
+                (Data, tempAnalogBits) = GetDataAndBit(fileStream, ProcessorFile, DataTypeFile, Header.ScaleFactor);
+
+                // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
+                //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
+                if (Analog.Bits == 0)
+                {
+                    Analog.Bits = tempAnalogBits;
+                }
+                // We update the Frames count to reflect the actual amount of frames in the data.
+                // Not the mistake, or the wishful thinking of the entity creating the file.
+                Point.Frames = Data.Points.Count;
+                // We make the choice of recomputing the scale factor
+                Point.Scale = ComputeScaleFactor();
+                // It is usefull to have access to such value later on.
+                Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
             }
-            // We update the Frames count to reflect the actual amount of frames in the data.
-            // Not the mistake, or the wishful thinking of the entity creating the file.
-            Point.Frames = Data.Points.Count;
-            // We make the choice of recomputing the scale factor
-            Point.Scale = ComputeScaleFactor();
-            // It is usefull to have access to such value later on.
-            Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
-
-            fileStream.Close();
+            catch (Exception ex)
+            {
+                fileStream.Dispose();
+                throw ex;
+            }
+            finally
+            {
+                fileStream.Dispose();
+            }
+            
         }
 
-        /// <summary>
-        /// Opens a C3D file for reading.
-        /// </summary>
-        /// <param name="filepath">The path to the C3D file.</param>
-        /// <returns>A file stream for the C3D file.</returns>
-        /// <remarks>
-        /// For legacy purposes for the tests. This method should be discarded for production.
-        /// </remarks>
-        internal static FileStream OpenC3dFile(string filepath)
+        internal C3dFileRequiredForceplate GetRequiredParameterForceplate()
         {
-            return new FileStream(filepath, FileMode.Open, FileAccess.Read);
-        }
-
-        internal C3dFileParameterForceplate setFileForceplate()
-        {
-            C3dFileParameterForceplate fileForceplate = new C3dFileParameterForceplate();
+            C3dFileRequiredForceplate fileForceplate = new C3dFileRequiredForceplate();
             
             // FORCE_PLATFORM:USED - DONE
             int forceplateUsed = 0;
@@ -354,7 +348,7 @@ namespace SHARP3D
 
             return fileForceplate;
         }
-        internal C3dFileParameterAnalog SetFileAnalog()
+        internal C3dFileRequiredAnalog GetRequiredParameterAnalog()
         {
             C3dFileParameterAnalog fileAnalog = new C3dFileParameterAnalog();
 
@@ -385,9 +379,9 @@ namespace SHARP3D
             return fileAnalog;
         }
 
-        internal C3dFileParameterPoint SetFilePoint(int analogUsed, float analogRate)
+        internal C3dFileRequiredPoint GetRequiredParameterPoint(int analogUsed, float analogRate)
         {
-            C3dFileParameterPoint filePoint = new C3dFileParameterPoint();
+            C3dFileRequiredPoint filePoint = new C3dFileRequiredPoint();
 
             filePoint.Frames = GetRightAmountOfFrames();
             filePoint.Rate = GetParameter("point", "rate").Data?.GetValue(0) as float? ?? 0f;
@@ -466,7 +460,7 @@ namespace SHARP3D
             }
         }
 
-        internal float[] GetAnalogChannelScale(int analogUsed)
+        internal float[] GetAnalogScales(int analogUsed)
         {
             float[] tempAnalogChannelScale = new float[] { 0f };
             try { tempAnalogChannelScale = GetParameter("analog", "scale").Data as float[] ?? new float[] { 0f }; } catch (ParameterNotFoundException ex) { }
@@ -538,7 +532,6 @@ namespace SHARP3D
 
         internal string[] GetXParameters(int used, string group, string parameter)
         {
-            TextInfo textInfo = CultureInfo.CurrentCulture.TextInfo;
             // For POINT: and ANALOG:
             // LABELS, DESCRIPTIONS and UNITS
             // Check the length of group used.
@@ -660,25 +653,6 @@ namespace SHARP3D
                 throw new InvalidOperationException("File stream is not open.");
             }
             return ParameterDecoder.ParametersFromFileStreams(fileStream, processorFile, pointerParameterSection, pointerDataSection);
-        }
-
-        /// <summary>
-        /// Loads a C3D file from the specified file path.
-        /// </summary>
-        /// <param name="filepath">The path to the C3D file.</param>
-        /// <returns>A <see cref="C3dFile"/> object representing the loaded file.</returns>
-        public static C3dFile LoadFromFile(string filepath)
-        {
-            FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
-            try
-            {
-                return new C3dFile(fileStream);
-            }
-            catch(Exception ex)
-            {
-                fileStream.Dispose();
-                throw ex;
-            }
         }
 
         /// <summary>

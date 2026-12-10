@@ -110,7 +110,7 @@ namespace SHARP3D.Parsing
 
         internal static List<C3dForceplate> GetForceplates(
             C3dAnalogChannel[] analogData,
-            C3dFileParameterForceplate requiredParameters
+            C3dFileRequiredForceplate requiredParameters
             )
         {
             List<C3dForceplate> c3dForceplates = new List<C3dForceplate>();
@@ -146,7 +146,7 @@ namespace SHARP3D.Parsing
 
         internal static List<C3dTrajectory> GetTrajectories(
             List<C3dFileDataPoint[]> filePointData,
-            C3dFileParameterPoint requiredParameters
+            C3dFileRequiredPoint requiredParameters
             )
         {
             List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();

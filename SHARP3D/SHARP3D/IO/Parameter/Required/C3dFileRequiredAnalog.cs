@@ -1,6 +1,6 @@
 ﻿namespace SHARP3D.IO.Parameter.Required
 {
-    public class C3dFileParameterAnalog
+    public class C3dFileRequiredAnalog
     {
         public int Bits { get; set; } = 12;
         public float[] ChannelScale = new float[] { };

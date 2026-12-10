@@ -28,7 +28,7 @@ namespace SHARP3D
 
         public C3d(string filePath)
         {
-            C3dFile c3dFile = C3dFile.LoadFromFile(filePath);
+            C3dFile c3dFile = C3dFile(filePath);
             FilePath = c3dFile.FilePath;
 
             HeaderEvents = c3dFile.Header.Events;
