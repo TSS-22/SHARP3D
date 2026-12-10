@@ -723,7 +723,7 @@ namespace SHARP3D
                 c3dStream: c3dStream,
                 processor: processor,
                 dataTypeFile: dataTypeFile,
-                pointerDataSection: PointerDataSection,
+                pointerDataSection: Header.PointerToDataSection,
                 framesNumber: Point.Frames,
                 markersPerFrame: Point.Used,
                 pointRate: Point.Rate,
@@ -780,10 +780,9 @@ namespace SHARP3D
             }
         }
 
-   
+        // TODO: Clean that shit using the TryGetParameter and such from the new ParameterSection
         internal int GetFrame() {
             // As per page 93 and 94 of the C3D User Guide
-            Parameters.
             try
             {
                 int frameNumber = GetObjectToNumericValue(GetParameter("point", "long_frames").Data?.GetValue(0));
