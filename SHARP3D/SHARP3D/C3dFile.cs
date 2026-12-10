@@ -79,26 +79,24 @@ namespace SHARP3D
 
                 // I was getting the 512 first byte of the file and then feed it. Might as well keep doing it. It is just 512 Bytes so nothing on the RAM. If it seems better to do it in filestream, do so though.
                 byte[] headersBytes = new byte[512];
-                c3dStream.ReadExactly(headersBytes, 0, 512);
-                Header = HeaderDecoder.FromBinaries(headersBytes, processorFile);
+                fileStream.ReadExactly(headersBytes, 0, 512);
+                Header = HeaderDecoder.FromBinaries(headersBytes, Info.ProcessorFile);
 
-                PointerParameterSection = Header.PointerParameterSection;
-                PointerDataSection = Header.PointerDataSection;
+                Parameters = ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection);
 
-                Parameters = ParameterDecoder.ParametersFromFileStreams(fileStream, ProcessorFile, PointerParameterSection, PointerDataSection);
-
-                ParameterCollection = new C3dFileParameterSection(Parameters);
-
-                Analog = SetFileAnalog();
-                Point = SetFilePoint(Analog.Used, Analog.Rate);
+                Analog = GetRequiredParameterAnalog();
+                Point = GetRequiredParameterPoint(Analog.Used, Analog.Rate);
+                // TODO sort that
                 Analog.AnalogframePerFrame = GetAnalogframesPerFrame(Point.Rate, Analog.Rate);
 
                 // We put it last because it needs some values from Analog.
-                Forceplate = setFileForceplate();
+                Forceplate = GetRequiredParameterForceplate();
 
                 int tempAnalogBits = 12;
                 (Data, tempAnalogBits) = GetDataAndBit(fileStream, ProcessorFile, DataTypeFile, Header.ScaleFactor);
 
+                // Need to sort this
+                // ---- start -----
                 // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
                 //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
                 if (Analog.Bits == 0)
@@ -112,6 +110,7 @@ namespace SHARP3D
                 Point.Scale = GetScaleFactor();
                 // It is usefull to have access to such value later on.
                 Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
+                // ---- end -----
             }
             catch (Exception ex)
             {

@@ -26,7 +26,7 @@ namespace SHARP3D.Decoder
         /// TODO: Handle UTF-8 error cases as per https://en.wikipedia.org/wiki/UTF-8#Error_handling
         /// </remarks>
         // TODO: https://en.wikipedia.org/wiki/UTF-8#Error_handling
-        public static List<C3dFileParameterGroup> ParametersFromFileStreams(FileStream c3dStream, ProcessorType processorFile, int pointerParameterSection, int pointerDataSection)
+        public static List<C3dFileParameterGroup> FromFileStream(FileStream c3dStream, ProcessorType processorFile, int pointerParameterSection, int pointerDataSection)
         {
             int[] scalarDimension = { 1 };
             c3dStream.Seek(pointerParameterSection + 4, SeekOrigin.Begin);

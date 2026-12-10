@@ -1,5 +1,4 @@
 ﻿using SHARP3D.Utils.Enum;
-using SHARP3D.Utils.Logic;
 
 namespace SHARP3D.IO.Header
 {
@@ -10,7 +9,7 @@ namespace SHARP3D.IO.Header
     /// <para>
     /// The header are made of 512 bytes of information at the beginning of a C3D file.
     /// </para>
-    public struct C3dFileHeader : IEquatable<C3dFileHeader>
+    public class C3dFileHeader : IEquatable<C3dFileHeader>
     {
         ///<summary>
         ///<para>
@@ -18,7 +17,7 @@ namespace SHARP3D.IO.Header
         ///</para>
         /// A pointer to the first block of the parameter section.
         ///</summary>
-        public int PointerParameterSection;
+        public int PointerToParameterSection;
 
         ///<summary>
         ///<para>
@@ -88,7 +87,7 @@ namespace SHARP3D.IO.Header
         ///</para>
         /// A pointer to the first block of the data storage section. The pointer is the number of 512 bytes block.
         ///</summary>
-        public int PointerDataSection;
+        public int PointerToDataSection;
 
         ///<summary>
         ///<para>
@@ -135,7 +134,7 @@ namespace SHARP3D.IO.Header
 
         public bool Equals(C3dFileHeader other)
         {
-            return PointerParameterSection == other.PointerParameterSection &&
+            return PointerToParameterSection == other.PointerToParameterSection &&
                    StorageFormat == other.StorageFormat &&
                    MarkersPerFrame == other.MarkersPerFrame &&
                    AnalogSamplesPerFrame == other.AnalogSamplesPerFrame &&
@@ -143,7 +142,7 @@ namespace SHARP3D.IO.Header
                    LastFrameRawData == other.LastFrameRawData &&
                    MaxFrameIntepolationGap == other.MaxFrameIntepolationGap &&
                    ScaleFactor == other.ScaleFactor &&
-                   PointerDataSection == other.PointerDataSection &&
+                   PointerToDataSection == other.PointerToDataSection &&
                    AnalogFramePerDataFrame == other.AnalogFramePerDataFrame &&
                    Rate3dFrame == other.Rate3dFrame &&
                    Support4charEventLabels == other.Support4charEventLabels &&
@@ -173,7 +172,7 @@ namespace SHARP3D.IO.Header
             unchecked
             {
                 int hash = 17;
-                hash = hash * 23 + PointerParameterSection.GetHashCode();
+                hash = hash * 23 + PointerToParameterSection.GetHashCode();
                 hash = hash * 23 + StorageFormat.GetHashCode();
                 hash = hash * 23 + MarkersPerFrame.GetHashCode();
                 hash = hash * 23 + AnalogSamplesPerFrame.GetHashCode();
@@ -181,7 +180,7 @@ namespace SHARP3D.IO.Header
                 hash = hash * 23 + LastFrameRawData.GetHashCode();
                 hash = hash * 23 + MaxFrameIntepolationGap.GetHashCode();
                 hash = hash * 23 + ScaleFactor.GetHashCode();
-                hash = hash * 23 + PointerDataSection.GetHashCode();
+                hash = hash * 23 + PointerToDataSection.GetHashCode();
                 hash = hash * 23 + AnalogFramePerDataFrame.GetHashCode();
                 hash = hash * 23 + Rate3dFrame.GetHashCode();
                 hash = hash * 23 + Support4charEventLabels.GetHashCode();
@@ -218,10 +217,5 @@ namespace SHARP3D.IO.Header
         {
             return !left.Equals(right);
         }
-
-        
-
     }
-
-    
 }
