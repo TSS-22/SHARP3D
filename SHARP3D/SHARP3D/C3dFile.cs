@@ -82,7 +82,7 @@ namespace SHARP3D
                 fileStream.ReadExactly(headersBytes, 0, 512);
                 Header = HeaderDecoder.FromBinaries(headersBytes, Info.ProcessorFile);
 
-                Parameters = ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection);
+                Parameters = new C3dFileParameterSection(ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection));
 
                 Analog = GetRequiredParameterAnalog();
                 Point = GetRequiredParameterPoint(Analog.Used, Analog.Rate);
@@ -93,7 +93,7 @@ namespace SHARP3D
                 Forceplate = GetRequiredParameterForceplate();
 
                 int tempAnalogBits = 12;
-                (Data, tempAnalogBits) = GetDataAndBit(fileStream, ProcessorFile, DataTypeFile, Header.ScaleFactor);
+                (Data, tempAnalogBits) = GetDataAndBit(fileStream, Info.ProcessorFile, Info.DataTypeFile, Header.ScaleFactor);
 
                 // Need to sort this
                 // ---- start -----
