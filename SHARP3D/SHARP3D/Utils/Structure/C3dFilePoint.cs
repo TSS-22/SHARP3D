@@ -4,7 +4,7 @@ namespace SHARP3D.Utils.Structure
 {
     public struct C3dFilePoint
     {
-        public Vector3 Points;
+        public Vector3 Coordinate;
 
         public float AverageResidual;
 

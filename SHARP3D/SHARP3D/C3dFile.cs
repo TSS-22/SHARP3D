@@ -354,7 +354,7 @@ namespace SHARP3D
         }
         internal C3dFileRequiredAnalog GetRequiredParameterAnalog()
         {
-            C3dFileParameterAnalog fileAnalog = new C3dFileParameterAnalog();
+            C3dFileRequiredAnalog fileAnalog = new C3dFileRequiredAnalog();
 
             try
             {
@@ -374,7 +374,7 @@ namespace SHARP3D
             fileAnalog.GeneralScale = GetAnalogGeneralScale();
             fileAnalog.Rate = GetAnalogRate();
             fileAnalog.Used = GetAnalogUsed();
-            fileAnalog.ChannelScale = GetAnalogChannelScale(fileAnalog.Used);
+            fileAnalog.ChannelScale = GetAnalogScales(fileAnalog.Used);
             fileAnalog.Offset = GetAnalogOffset(fileAnalog.Used, GetAnalogFormat());
             fileAnalog.Labels = GetXParameters(fileAnalog.Used, "analog", "labels");
             fileAnalog.Descriptions = GetXParameters(fileAnalog.Used, "analog", "descriptions");
@@ -399,9 +399,9 @@ namespace SHARP3D
                 GetAnalogframesPerFrame(filePoint.Rate, analogRate),
                     Header.MarkersPerFrame,
                     markersPerFrame,
-                    PointerDataSection,
-                    FileLength,
-                    DataTypeFile
+                    Header.PointerToDataSection,
+                    Info.FileLength,
+                    Info.DataTypeFile
                     );
             filePoint.Labels = GetXParameters(filePoint.Used, "point", "labels");
             filePoint.Descriptions = GetXParameters(filePoint.Used, "point", "descriptions");
@@ -690,8 +690,8 @@ namespace SHARP3D
         /// <returns>A <see cref="C3dFileParameter"/> object representing the requested parameter.</returns>
         public C3dFileParameter GetParameter(string groupName, string parameterName)
         {
-            (int,int) indexParameter = ParameterCollection.GetParameterIndex(groupName, parameterName);
-            return Parameters[indexParameter.Item1].Parameters[indexParameter.Item2];
+            (int indexGroup,int indexParameter) indexParameter = Parameters.GetParameterIndex(groupName, parameterName);
+            return Parameters.Groups[indexParameter.indexGroup].Parameters[indexParameter.indexParameter];
         }
 
         /// <summary>
@@ -943,15 +943,15 @@ namespace SHARP3D
         internal float GetScaleFactor()
         {
             float maxValue = 0f;
-            foreach (C3dFileTrajectory[] points in Data.Points)
+            foreach (List<C3dFilePoint> points in Data.Points)
             {
-                foreach (C3dFileTrajectory point in points)
+                foreach (C3dFilePoint point in points)
                 {
-                    foreach (float dataPoint in point.Point)
+                    for(int i = 0; i < point.Coordinate.Length(); i++)
                     {
-                        if (dataPoint > maxValue)
+                        if (point.Coordinate[i] > maxValue)
                         {
-                            maxValue = dataPoint;
+                            maxValue = point.Coordinate[i];
                         }
                     }
                 }

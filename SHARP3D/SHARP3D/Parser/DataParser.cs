@@ -11,7 +11,7 @@ namespace SHARP3D.Parsing
     {
         internal static List<C3dAnalogChannel> GetAnalogs(
             List<float[][]> fileAnalogData,
-            C3dFileParameterAnalog requiredParameters
+            C3dFileRequiredAnalog requiredParameters
             )
         {
             List<C3dAnalogChannel> c3dAnalogChannels = new List<C3dAnalogChannel>();
@@ -34,12 +34,12 @@ namespace SHARP3D.Parsing
                     string labelToAdd = $"Channel {idChannel}";
                     int offsetToAdd = 0;
                     string unitToAdd = "NA";
-                    if (fileParameterAnalog != null)
+                    if (requiredParameters != null)
                     {
                         // Scale
                         try
                         {
-                            scaleToAdd = fileParameterAnalog.ChannelScale[idChannel];
+                            scaleToAdd = requiredParameters.ChannelScale[idChannel];
                         }
                         catch (IndexOutOfRangeException) { }
 
@@ -47,11 +47,11 @@ namespace SHARP3D.Parsing
                         try
                         {
                             if (
-                                !string.IsNullOrEmpty(fileParameterAnalog.Descriptions[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterAnalog.Descriptions[idChannel])
+                                !string.IsNullOrEmpty(requiredParameters.Descriptions[idChannel]) &&
+                                !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idChannel])
                                 )
                             {
-                                descriptionToAdd = fileParameterAnalog.Descriptions[idChannel];
+                                descriptionToAdd = requiredParameters.Descriptions[idChannel];
                             }
                         }
                         catch (IndexOutOfRangeException) { }
@@ -60,11 +60,11 @@ namespace SHARP3D.Parsing
                         try
                         {
                             if (
-                                !string.IsNullOrEmpty(fileParameterAnalog.Labels[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterAnalog.Labels[idChannel])
+                                !string.IsNullOrEmpty(requiredParameters.Labels[idChannel]) &&
+                                !string.IsNullOrWhiteSpace(requiredParameters.Labels[idChannel])
                                 )
                             {
-                                labelToAdd = fileParameterAnalog.Labels[idChannel];
+                                labelToAdd = requiredParameters.Labels[idChannel];
                             }
 
                         }
@@ -73,7 +73,7 @@ namespace SHARP3D.Parsing
                         // Offset
                         try
                         {
-                            offsetToAdd = fileParameterAnalog.Offset[idChannel];
+                            offsetToAdd = requiredParameters.Offset[idChannel];
                         }
                         catch (IndexOutOfRangeException) { }
 
@@ -81,11 +81,11 @@ namespace SHARP3D.Parsing
                         try
                         {
                             if (
-                                !string.IsNullOrEmpty(fileParameterAnalog.Units[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(fileParameterAnalog.Units[idChannel])
+                                !string.IsNullOrEmpty(requiredParameters.Units[idChannel]) &&
+                                !string.IsNullOrWhiteSpace(requiredParameters.Units[idChannel])
                                 )
                             {
-                                unitToAdd = fileParameterAnalog.Units[idChannel];
+                                unitToAdd = requiredParameters.Units[idChannel];
                             }
 
                         }
@@ -94,14 +94,15 @@ namespace SHARP3D.Parsing
 
                     c3dAnalogChannels.Add(
                         new C3dAnalogChannel(
-                            fileParameterAnalog != null ? fileParameterAnalog.Bits : 12,
-                            scaleToAdd,
-                            descriptionToAdd,
+                            requiredParameters != null ? requiredParameters.Bits : 12,
                             labelToAdd,
-                            offsetToAdd,
-                            fileParameterAnalog != null ? fileParameterAnalog.Rate : fileAnalogData[0].Count() * fileAnalogData[1].Count(),
+                            descriptionToAdd,
                             unitToAdd,
-                            dataToAdd.ToArray()
+                            requiredParameters != null ? requiredParameters.Rate : fileAnalogData[0].Count() * fileAnalogData[1].Count(),
+                            requiredParameters.GeneralScale,
+                            scaleToAdd,
+                            offsetToAdd,
+                            dataToAdd
                         ));
                 }
             }
@@ -116,14 +117,14 @@ namespace SHARP3D.Parsing
             List<C3dForceplate> c3dForceplates = new List<C3dForceplate>();
             int offsetPlateCalMat = 0;
 
-            if (fileParameterForceplate.Channel.Count() != 0)
+            if (requiredParameters.Channel.Count() != 0)
             {
-                for (int idPlate = 0; idPlate < fileParameterForceplate.Used; idPlate++)
+                for (int idPlate = 0; idPlate < requiredParameters.Used; idPlate++)
                 {
                     C3dForceplate forceplateToAdd = new C3dForceplate();
 
                     List<C3dAnalogChannel> forceplateData = new List<C3dAnalogChannel>();
-                    foreach (int idChannel in fileParameterForceplate.Channel[idPlate])
+                    foreach (int idChannel in requiredParameters.Channel[idPlate])
                     {
                         forceplateData.Add(analogData[idChannel]);
                     }
@@ -131,11 +132,11 @@ namespace SHARP3D.Parsing
                     c3dForceplates.Add(
                         new C3dForceplate
                         {
-                            CalibrationMatrix = fileParameterForceplate.CalibrationMatrix[idPlate],
-                            Corners = fileParameterForceplate.Corners[idPlate],
-                            Origin = fileParameterForceplate.Origin[idPlate],
-                            Type = fileParameterForceplate.Type[idPlate],
-                            Zero = fileParameterForceplate.Zero,
+                            CalibrationMatrix = requiredParameters.CalibrationMatrix[idPlate],
+                            Corners = requiredParameters.Corners[idPlate],
+                            Origin = requiredParameters.Origin[idPlate],
+                            Type = requiredParameters.Type[idPlate],
+                            Zero = requiredParameters.Zero,
                             Channels = forceplateData
                         });
                 }
@@ -145,7 +146,7 @@ namespace SHARP3D.Parsing
         }
 
         internal static List<C3dTrajectory> GetTrajectories(
-            List<C3dFileTrajectory[]> filePointData,
+            List<List<C3dFilePoint>> filePointData,
             C3dFileRequiredPoint requiredParameters
             )
         {
@@ -155,13 +156,13 @@ namespace SHARP3D.Parsing
             {
                 
                 // The file is indexed [Frames][Traj]
-                for (int idTraj = 0; idTraj < filePointData[0].Length; idTraj++)
+                for (int idTraj = 0; idTraj < filePointData[0].Count; idTraj++)
                 {
                     List<C3dPoint?> points = new List<C3dPoint?>();
 
                     // Data
                     // We use the frame count of an actual fram
-                    for (int idFrame = 0; idFrame < filePointData.Count; idFrame++)
+                    for (int idFrame = 0; idFrame < requiredParameters.Frames; idFrame++)
                     {
                         Vector3 tempCoordinate = new Vector3();
                         float? tempResidual = null;
@@ -171,9 +172,9 @@ namespace SHARP3D.Parsing
                         if (filePointData[idFrame][idTraj].Valid)
                         {
                             // Point
-                            tempCoordinate.X = filePointData[idFrame][idTraj].Point[0];
-                            tempCoordinate.Y = filePointData[idFrame][idTraj].Point[1];
-                            tempCoordinate.Z = filePointData[idFrame][idTraj].Point[2];
+                            tempCoordinate.X = filePointData[idFrame][idTraj].Coordinate.X;
+                            tempCoordinate.Y = filePointData[idFrame][idTraj].Coordinate.Y;
+                            tempCoordinate.Z = filePointData[idFrame][idTraj].Coordinate.Z;
 
                             // Residual
                             // If Not Raw or Not Valid put null residual
@@ -192,13 +193,13 @@ namespace SHARP3D.Parsing
                             //Camera Mask
                             tempCameraMask = new CameraMaskVector
                             {
-                                Camera1 = filePointData[idFrame][idTraj].CameraMask[0],
-                                Camera2 = filePointData[idFrame][idTraj].CameraMask[1],
-                                Camera3 = filePointData[idFrame][idTraj].CameraMask[2],
-                                Camera4 = filePointData[idFrame][idTraj].CameraMask[3],
-                                Camera5 = filePointData[idFrame][idTraj].CameraMask[4],
-                                Camera6 = filePointData[idFrame][idTraj].CameraMask[5],
-                                Camera7 = filePointData[idFrame][idTraj].CameraMask[6]
+                                Camera1 = filePointData[idFrame][idTraj].CameraMask.Camera1,
+                                Camera2 = filePointData[idFrame][idTraj].CameraMask.Camera2,
+                                Camera3 = filePointData[idFrame][idTraj].CameraMask.Camera3,
+                                Camera4 = filePointData[idFrame][idTraj].CameraMask.Camera4,
+                                Camera5 = filePointData[idFrame][idTraj].CameraMask.Camera5,
+                                Camera6 = filePointData[idFrame][idTraj].CameraMask.Camera6,
+                                Camera7 = filePointData[idFrame][idTraj].CameraMask.Camera7
                             };
                             points.Add(new C3dPoint
                             {
