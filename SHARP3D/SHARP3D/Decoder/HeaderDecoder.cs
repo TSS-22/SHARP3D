@@ -1,6 +1,7 @@
 ﻿using SHARP3D.IO.Header;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using System.IO;
 
 
 namespace SHARP3D.Decoder
@@ -15,14 +16,15 @@ namespace SHARP3D.Decoder
         ///<returns>A <see cref="C3dFileHeader"/> instance populated with the parsed data.</returns>
         // TODO: Try to "reverse compute" the scale factor. Indeed if it is just found by dividing the max absolute value by 32000, mathematically I can find it back with the max value read by the int16 value.
         // TODO: Implement method to parse binaries into C3dHeader struct.
-        public static C3dFileHeader FromBinaries(byte[] binaries, ProcessorType processorFile)
+        public static C3dFileHeader FromFileStream(FileStream c3dStream)
         {
-            byte[] pointerParameterSectionBinaries = { 0, binaries[0] };
+            ProcessorType processorType = GetProcessorType(c3dStream);
+            c3dStream.Seek(0, SeekOrigin.Begin);
 
             return new C3dFileHeader
             {
-                PointerToParameterSection = (binaries[0] - 1) * 512,
-                StorageFormat = Convert.ToChar(binaries[1]) == 'P' ? StorageFormat.ORIGINAL : StorageFormat.UNKOWN,
+                PointerToParameterSection = (c3dStream.ReadByte() - 1) * 512,
+                StorageFormat = Convert.ToChar(c3dStream.ReadByte()) == 'P' ? StorageFormat.ORIGINAL : StorageFormat.UNKOWN,
                 MarkersPerFrame = C3dBytesConvertor.ToInt(binaries.Skip(2).Take(2).ToArray(), processorFile),
                 AnalogSamplesPerFrame = C3dBytesConvertor.ToUInt(binaries.Skip(4).Take(2).ToArray(), processorFile),
                 FirstFrameRawData = C3dBytesConvertor.ToInt(binaries.Skip(6).Take(2).ToArray(), processorFile),
@@ -66,6 +68,44 @@ namespace SHARP3D.Decoder
             // Assuming the label is a fixed length string of 16 bytes
             headerEvent.EventLabel = System.Text.Encoding.ASCII.GetString(binEventLabel, 0, supported4CharLabels ? 4 : 2).TrimEnd('\0');
             return headerEvent;
+        }
+
+        /// <summary>
+        /// Gets the pointer to the parameter section in the C3D file.
+        /// </summary>
+        /// <param name="c3dStream">The file stream to read from.</param>
+        /// <returns>The pointer to the parameter section.</returns>
+        public static int GetPointerToParameterSection(FileStream c3dStream)
+        {
+            c3dStream.Seek(0, SeekOrigin.Begin);
+            return (c3dStream.ReadByte() - 1) * 512;
+        }
+
+        /// <summary>
+        /// Reads the processor type byte from the C3D file.
+        /// </summary>
+        /// <param name="c3dStream">The file stream to read from.</param>
+        /// <returns>The processor type used to create the C3D file.</returns>
+        public static ProcessorType GetProcessorType(FileStream c3dStream)
+        {
+            int parameterSectionPointer = GetPointerToParameterSection(c3dStream);
+            c3dStream.Seek(parameterSectionPointer + 3, SeekOrigin.Begin);
+            return (ProcessorType)c3dStream.ReadByte();
+        }
+
+        // The Point scale is only correct in 24% of the test file provided by the C3D organisation.
+        // Due to this we recompute it later on to its true value.
+        public static float GetPointScale(FileStream c3dStream)
+        {
+            byte[] valueBuffer = new byte[4];
+            c3dStream.Seek(12, SeekOrigin.Begin);
+            c3dStream.ReadExactly(valueBuffer);
+            return C3dBytesConvertor.ToFloat(valueBuffer, GetProcessorType(c3dStream));
+        }
+
+        public static DataType GetDataType(FileStream fileStream)
+        {
+            return GetPointScale(fileStream) < 0 ? DataType.FLOAT32 : DataType.INT16;
         }
     }
 }

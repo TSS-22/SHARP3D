@@ -461,6 +461,11 @@ namespace SHARP3D.Decoder
             // Create and return the list of group/parameter and their index. Return that as a tuple
             return groups.ToList();
         }
+
+        public static int ComputeAnalogBit()
+        {
+            return 0;
+        }
     }
 
 

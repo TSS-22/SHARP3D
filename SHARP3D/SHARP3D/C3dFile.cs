@@ -9,6 +9,7 @@ using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
 using System.Data.Common;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -48,14 +49,6 @@ namespace SHARP3D
         public C3dFileData Data { get; set; }
 
         /// <summary>
-        /// Centralize the values needed to extract the data from the C3D file.
-        /// </summary>
-        /// <remarks>
-        /// It is saved as a Class field for testing, and to help work around bad formatting from files at the moment. It might be discarded later or at least rearranged.
-        /// </remarks>
-        private C3dFileDataContext DataContext { get; set; }
-
-        /// <summary>
         /// Initializes a new instance of the <see cref="C3dFile"/> class.
         /// </summary>
         internal C3dFile() { }
@@ -71,43 +64,26 @@ namespace SHARP3D
             {
                 Info.FilePath = filePath;
                 Info.FileLength = fileStream.Length;
-                Info.ProcessorFile = ReadProcessorByte(fileStream);
-                // The Point scale is only correct in 24% of the test file provided by the C3D organisation.
-                // Due to this we recompute it later on to its true value.
-                float tempPointScale = GetPointScale(fileStream, Info.ProcessorFile);
-                Info.DataTypeFile = tempPointScale < 0 ? DataType.FLOAT32 : DataType.INT16;
-
-                // I was getting the 512 first byte of the file and then feed it. Might as well keep doing it. It is just 512 Bytes so nothing on the RAM. If it seems better to do it in filestream, do so though.
-                byte[] headersBytes = new byte[512];
-                fileStream.ReadExactly(headersBytes, 0, 512);
-                Header = HeaderDecoder.FromBinaries(headersBytes, Info.ProcessorFile);
+                Info.ProcessorFile = HeaderDecoder.GetProcessorType(fileStream);
+                Info.DataTypeFile = HeaderDecoder.GetDataType(fileStream);
+                
+                Header = HeaderDecoder.FromFileStream(fileStream);
 
                 Parameters = new C3dFileParameterSection(ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection));
-
+                // TODO: Sort this "required" parameter shit. It should be possible with my new ParameterSection utilities. For the problematic parameter, I will just keep a specific function
+                // ----start----
                 Analog = GetRequiredParameterAnalog();
                 Point = GetRequiredParameterPoint(Analog.Used, Analog.Rate);
-                // TODO sort that
-                Analog.AnalogframePerFrame = GetAnalogframesPerFrame(Point.Rate, Analog.Rate);
-
-                // We put it last because it needs some values from Analog.
                 Forceplate = GetRequiredParameterForceplate();
 
-                int tempAnalogBits = 12;
-                (Data, tempAnalogBits) = GetDataAndBit(fileStream, Info.ProcessorFile, Info.DataTypeFile, Header.ScaleFactor);
+                Data = DataDecoder.FromFileStream(GetDataContext());
 
-                // Need to sort this
-                // ---- start -----
-                // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
-                //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
-                if (Analog.Bits == 0)
-                {
-                    Analog.Bits = tempAnalogBits;
-                }
+                
                 // We update the Frames count to reflect the actual amount of frames in the data.
                 // Not the mistake, or the wishful thinking of the entity creating the file.
                 Point.Frames = Data.Points.Count;
                 // We make the choice of recomputing the scale factor
-                Point.Scale = GetScaleFactor();
+                Point.Scale = ComputeScaleFactor();
                 // It is usefull to have access to such value later on.
                 Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
                 // ---- end -----
@@ -359,6 +335,12 @@ namespace SHARP3D
             try
             {
                 fileAnalog.Bits = GetParameter("analog", "bits").Data?.GetValue(0) as int? ?? 12;
+                // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
+                //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
+                if (Analog.Bits <= 0)
+                {
+                    Analog.Bits = ParameterDecoder.ComputeAnalogBit();
+                }
             }
             catch (ParameterNotFoundException ex)
             {
@@ -379,7 +361,7 @@ namespace SHARP3D
             fileAnalog.Labels = GetXParameters(fileAnalog.Used, "analog", "labels");
             fileAnalog.Descriptions = GetXParameters(fileAnalog.Used, "analog", "descriptions");
             fileAnalog.Units = GetXParameters(fileAnalog.Used, "analog", "units");
-            fileAnalog.AnalogframePerFrame = 0;
+            fileAnalog.AnalogframePerFrame = GetAnalogframesPerFrame(Header.Rate3dFrame, GetAnalogRate()); ;
             return fileAnalog;
         }
 
@@ -628,59 +610,6 @@ namespace SHARP3D
             return parameterValue;
         }
 
-        /// <summary>
-        /// Gets the pointer to the parameter section in the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <returns>The pointer to the parameter section.</returns>
-        internal int GetParameterSectionPointer(FileStream c3dStream)
-        {
-            c3dStream.Seek(0, SeekOrigin.Begin);
-            return (c3dStream.ReadByte() - 1) * 512;
-        }
-
-        /// <summary>
-        /// Gets the pointer to the data section in the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <param name="processor">The processor type used to create the C3D file.</param>
-        /// <returns>The pointer to the data section.</returns>
-        internal int GetDataSectionPointer(FileStream c3dStream, ProcessorType processor)
-        {
-            byte[] pointerToData = new byte[2];
-            c3dStream.Seek(16, SeekOrigin.Begin);
-            c3dStream.ReadExactly(pointerToData);
-            return (C3dBytesConvertor.ToInt(pointerToData, processor) - 1) * 512; // I don't know why you have to substrack 1.
-        }
-
-        /// <summary>
-        /// Reads the processor type byte from the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <returns>The processor type used to create the C3D file.</returns>
-        internal ProcessorType ReadProcessorByte(FileStream c3dStream)
-        {
-            int parameterSectionPointer = GetParameterSectionPointer(c3dStream);
-            c3dStream.Seek(parameterSectionPointer + 3, SeekOrigin.Begin);
-            return (ProcessorType)c3dStream.ReadByte();
-        }
-
-        /// <summary>
-        /// Gets the point scale factor from the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <param name="processor">The processor type used to create the C3D file.</param>
-        /// <returns>The point scale factor.</returns>
-        internal float GetPointScale(FileStream c3dStream, ProcessorType processor)
-        {
-            byte[] valueBuffer = new byte[4];
-            c3dStream.Seek(12, SeekOrigin.Begin);
-            c3dStream.ReadExactly(valueBuffer);
-            return C3dBytesConvertor.ToFloat(valueBuffer, processor);
-        }
-
-
-        
 
         /// <summary>
         /// Gets a parameter from the C3D file by its group and parameter name.
@@ -694,15 +623,7 @@ namespace SHARP3D
             return Parameters.Groups[indexParameter.indexGroup].Parameters[indexParameter.indexParameter];
         }
 
-        /// <summary>
-        /// Reads the data from the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <param name="processor">The processor type used to create the C3D file.</param>
-        /// <param name="dataTypeFile">The data type used in the C3D file.</param>
-        /// <param name="pointScale">The point scale factor.</param>
-        /// <returns>A <see cref="C3dFileData"/> object containing the data. And an int containing the ANALOG:BITS guesstimate.</returns>
-        internal (C3dFileData, int) GetDataAndBit(FileStream c3dStream, ProcessorType processor, DataType dataTypeFile, float pointScale)
+        internal C3dFileDataContext GetDataContext()
         {
             C3dSoftware softwareUsedForFile = C3dSoftware.UNKOWN;
             try
@@ -719,7 +640,7 @@ namespace SHARP3D
             }
 
             // TODO: actually sort the error that can come
-            DataContext = new C3dFileDataContext(
+            return new C3dFileDataContext(
                 c3dStream: c3dStream,
                 processor: processor,
                 dataTypeFile: dataTypeFile,
@@ -728,7 +649,7 @@ namespace SHARP3D
                 markersPerFrame: Point.Used,
                 pointRate: Point.Rate,
                 analogRate: Analog.Rate,
-                analogChannels:Analog.Used,
+                analogChannels: Analog.Used,
                 pointScale: Point.Scale,
                 analogGeneralScale: Analog.GeneralScale,
                 analogChannelScale: Analog.ChannelScale,
@@ -736,11 +657,26 @@ namespace SHARP3D
                 analogframePerFrame: Analog.AnalogframePerFrame,
                 analogFormat: GetAnalogFormat(),
                 softwareUsed: softwareUsedForFile
-                );
-
-            return DataDecoder.FromFileStream(DataContext);
+                ); ;
         }
 
+        /// <summary>
+        /// Reads the data from the C3D file.
+        /// </summary>
+        /// <param name="c3dStream">The file stream to read from.</param>
+        /// <param name="processor">The processor type used to create the C3D file.</param>
+        /// <param name="dataTypeFile">The data type used in the C3D file.</param>
+        /// <param name="pointScale">The point scale factor.</param>
+        /// <returns>A <see cref="C3dFileData"/> object containing the data. And an int containing the ANALOG:BITS guesstimate.</returns>
+        internal C3dFileData GetData(C3dFileDataContext dataContext)
+        { 
+            return DataDecoder.FromFileStream(dataContext);
+        }
+
+        internal int ComputeAnalogBit()
+        {
+            return ParameterDecoder.ComputeAnalogBit();
+        }
 
         /// <summary>
         /// Calculates the number of analog samples per 3D frame.
@@ -940,7 +876,7 @@ namespace SHARP3D
 
         // If I Get it by computation, then I should only get it this way and not store it ?
         // C3D fucking sucks ass
-        internal float GetScaleFactor()
+        internal float ComputeScaleFactor()
         {
             float maxValue = 0f;
             foreach (List<C3dFilePoint> points in Data.Points)

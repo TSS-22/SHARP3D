@@ -28,7 +28,7 @@ namespace SHARP3D.Decoder
         /// <exception cref="NotSupportedException">
         /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
         /// </exception>
-        public static (C3dFileData, int) FromFileStream(C3dFileDataContext context) 
+        public static C3dFileData FromFileStream(C3dFileDataContext context) 
         {
             // TODO: Add the check for AnalogSamplePerFrame, total number of analog sample must be a mutliple of this. In the way the c3d file is done there is a better way to check for that I think
             context.C3dStream.Seek(context.PointerDataSection, SeekOrigin.Begin);
