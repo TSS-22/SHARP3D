@@ -26,7 +26,7 @@ namespace SHARP3D.Decoder
         /// TODO: Handle UTF-8 error cases as per https://en.wikipedia.org/wiki/UTF-8#Error_handling
         /// </remarks>
         // TODO: https://en.wikipedia.org/wiki/UTF-8#Error_handling
-        public static List<C3dFileParameterGroup> FromFileStream(FileStream c3dStream, ProcessorType processorFile, int pointerParameterSection, int pointerDataSection)
+        public static C3dFileParameterSection FromFileStream(FileStream c3dStream, ProcessorType processorFile, int pointerParameterSection, int pointerDataSection)
         {
             int[] scalarDimension = { 1 };
             c3dStream.Seek(pointerParameterSection + 4, SeekOrigin.Begin);
@@ -409,18 +409,11 @@ namespace SHARP3D.Decoder
                         Description = analogFormatDescription,
                         Locked = true
                     });
-
-                    analogFormatValue = signedArrayString;
                 }
-
                 // Read the value of ANALOG:FORMAT
                 // Act accordingly
                 // If signed, do nothing.
                 // If unsigned, do stuff
-                if (new string((char[])analogFormatValue) == new string((char[])signedArrayString))
-                {
-                    // Do nothing as it is the default behavior.                   
-                }
                 else if (new string((char[])analogFormatValue) == new string((char[])unsignedArrayString))
                 {
                     // Convert ALL the analog parameter that are in signed int16 to unsigned int16. Because that's the only type of parameter that can be affected by that.
@@ -452,21 +445,15 @@ namespace SHARP3D.Decoder
                         }
                     }
                 }
-                else
+                // If format is neither UNSIGNED or SIGNED
+                else if(!(new string((char[])analogFormatValue) == new string((char[])signedArrayString)))
                 {
                     Console.Error.WriteLine($"WARNING: Unrecognized ANALOG:FORMAT value: {new string((char[])analogFormatValue)}. Defaulting to \"SIGNED\" behavior.");
                 }
             }
 
             // Create and return the list of group/parameter and their index. Return that as a tuple
-            return groups.ToList();
-        }
-
-        public static int ComputeAnalogBit()
-        {
-            return 0;
+            return new C3dFileParameterSection(groups.ToList());
         }
     }
-
-
 }
