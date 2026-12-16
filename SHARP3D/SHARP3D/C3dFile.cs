@@ -4,13 +4,9 @@ using SHARP3D.IO.Data;
 using SHARP3D.IO.Header;
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.IO.Parameter.Required;
-using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
-using System.Data.Common;
-using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 
@@ -69,7 +65,7 @@ namespace SHARP3D
                 
                 Header = HeaderDecoder.FromFileStream(fileStream);
 
-                Parameters = new C3dFileParameterSection(ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection));
+                Parameters = ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection);
                 // TODO: Sort this "required" parameter shit. It should be possible with my new ParameterSection utilities. For the problematic parameter, I will just keep a specific function
                 // ----start----
                 Analog = GetRequiredParameterAnalog();

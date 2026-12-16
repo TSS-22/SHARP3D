@@ -1,5 +1,4 @@
 ﻿using SHARP3D.Utils.Enum;
-using SHARP3D.Utils.Logic;
 
 namespace SHARP3D.IO.Header
 {
@@ -7,7 +6,7 @@ namespace SHARP3D.IO.Header
     /// <summary>
     /// Represents an event in a C3D file header, including its time, display flag, and label.
     /// </summary>
-    public struct C3dFileHeaderEvent : IEquatable<C3dFileHeaderEvent>
+    public class C3dFileHeaderEvent : IEquatable<C3dFileHeaderEvent>
     {
         /// <summary>
         /// The time at which the event occurs.
