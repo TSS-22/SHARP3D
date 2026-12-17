@@ -157,6 +157,35 @@ namespace SHARP3D.Parser
         }
 
 
+        private static float[] GetCorrectAnalogScales(int analogUsed)
+        {
+            float[] tempAnalogChannelScale = new float[] { 0f };
+            try { tempAnalogChannelScale = GetParameter("analog", "scale").Data as float[] ?? new float[] { 0f }; } catch (ParameterNotFoundException ex) { }
+
+            float[] analogChannelScale;
+            if (tempAnalogChannelScale.Length >= analogUsed)
+            {
+                analogChannelScale = tempAnalogChannelScale.Take(analogUsed).ToArray();
+            }
+            else // Some files don't have enough ANALOG:SCALE_CHANNEL. They seems to only have 1 as the scale factor, hence we just add 1 for the missing indexes.
+            {
+
+                float[] paddedArray = new float[analogUsed];
+
+                // Copy the original values
+                Array.Copy(tempAnalogChannelScale, paddedArray, tempAnalogChannelScale.Length);
+
+                // Fill the remaining positions with 1
+                for (int i = tempAnalogChannelScale.Length; i < analogUsed; i++)
+                {
+                    paddedArray[i] = 1f;
+                }
+                analogChannelScale = paddedArray;
+            }
+
+            return analogChannelScale;
+        }
+
         internal string[] GetXParameters(int used, string group, string parameter)
         {
             // For POINT: and ANALOG:

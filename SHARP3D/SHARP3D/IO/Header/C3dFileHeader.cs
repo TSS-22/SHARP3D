@@ -129,7 +129,7 @@ namespace SHARP3D.IO.Header
         ///</para>
         /// Array of defined events in the C3D file. The events contain information such as event time, display flag, and event label.
         ///</summary>
-        public C3dFileHeaderEvent[] Events;
+        public List<C3dFileHeaderEvent> Events;
 
 
         public bool Equals(C3dFileHeader other)
@@ -149,7 +149,7 @@ namespace SHARP3D.IO.Header
                    EventsNb == other.EventsNb &&
                    (Events == null && other.Events == null ||
                     Events != null && other.Events != null &&
-                     Events.Length == other.Events.Length &&
+                     Events.Count == other.Events.Count &&
                      !Events.Where((t, i) => !Equals(t, other.Events[i])).Any());
         }
 

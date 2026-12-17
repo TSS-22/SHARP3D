@@ -80,29 +80,5 @@ namespace SHARP3D.IO.Header
         {
             return !left.Equals(right);
         }
-
-        /// <summary>
-        /// Parses a byte array into an array of <see cref="C3dFileHeaderEvent"/> instances.
-        /// </summary>
-        /// <param name="binaries">The byte array to parse.</param>
-        /// <param name="definedEventsNb">The number of events defined in the byte array.</param>
-        /// <param name="supported4CharLabels">Indicates whether the C3D file supports 4-character event labels.</param>
-        /// <param name="processorFile">The <see cref="ProcessorType"/> used to interpret the byte order of the binary data.</param>
-        /// <returns>An array of <see cref="C3dFileHeaderEvent"/> instances populated with the parsed data.</returns>
-        public static C3dFileHeaderEvent[] EventsFromBinaries(byte[] binaries, int definedEventsNb, bool supported4CharLabels, ProcessorType processorFile)
-        {
-            C3dFileHeaderEvent[] events = new C3dFileHeaderEvent[definedEventsNb];
-            for (int i = 0; i < definedEventsNb; i++)
-            {
-                events[i] = EventFromBinaries(
-                    binaries.Skip(4 * i).Take(4).ToArray(),
-                    binaries.Skip(1 * i + 72).Take(1).ToArray(),
-                    supported4CharLabels ? binaries.Skip(i * 4 + 92).Take(4).ToArray() : binaries.Skip(i * 2 + 92).Take(2).ToArray(),
-                    supported4CharLabels,
-                    processorFile
-                    );
-            }
-            return events;
-        }   
     }
 }
