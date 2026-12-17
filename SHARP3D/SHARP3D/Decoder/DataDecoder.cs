@@ -1,7 +1,6 @@
-﻿using SHARP3D.IO.Data;
-using SHARP3D.Utils.Enum;
+﻿using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
-using System;
+using SHARP3D.Utils.Structure;
 
 
 namespace SHARP3D.Decoder
@@ -28,7 +27,7 @@ namespace SHARP3D.Decoder
         /// <exception cref="NotSupportedException">
         /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
         /// </exception>
-        public static (C3dFileData, uint) FromFileStream(
+        public static (List<List<C3dFilePoint>>, List<List<float[]>>, uint) FromFileStream(
             FileStream c3dStream,
             ProcessorType processor,
             DataType dataType,
@@ -42,24 +41,24 @@ namespace SHARP3D.Decoder
             ) 
         {
             // TODO: Add the check for AnalogSamplePerFrame, total number of analog sample must be a mutliple of this. In the way the c3d file is done there is a better way to check for that I think
-            context.C3dStream.Seek(context.PointerDataSection, SeekOrigin.Begin);
+            c3dStream.Seek(pointerToDataSection, SeekOrigin.Begin);
 
-            List<C3dFileTrajectory[]> points = new List<C3dFileTrajectory[]>();
-            List<float[][]> analogs = new List<float[][]>();
-            int maxAnalogSample = 0;
+            List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
+            List<List<float[]>> analogs = new List<List<float[]>>();
+            uint absoluteMaxAnalogSample = 0;
 
-            for (int i = 0; i < context.FramesNumber; i++)
+            for (int i = 0; i < framesNumber; i++)
             {
                 try
                 {
-                    (C3dFileTrajectory[], float[][], int) frame;
-                    switch (context.DataTypeFile)
+                    (List<C3dFilePoint> PointFrame, List<float[]> AnalogFrame, uint AnalogBit) frame;
+                    switch (dataType)
                     {
                         case DataType.INT16:
-                            frame = ReadDataFrameInt16(context);
+                            frame = ReadDataFrameInt16();
                             break;
                         case DataType.FLOAT32:
-                            frame = ReadDataFrameFloat32(context);
+                            frame = ReadDataFrameFloat32();
                             break;
                         default:
                             throw new NotSupportedException("The C3D file data is neither stored in a supported format: INT16 or FLOAT32.");
@@ -67,16 +66,16 @@ namespace SHARP3D.Decoder
                     points.Add(frame.Item1);
                     analogs.Add(frame.Item2);
 
-                    if (maxAnalogSample < Math.Abs(frame.Item3))
+                    if (absoluteMaxAnalogSample < Math.Abs(frame.Item3))
                     {
-                        maxAnalogSample = frame.Item3;
+                        absoluteMaxAnalogSample = frame.Item3;
                     }
                 }
                 catch (EndOfStreamException e)
                 {
                     // Support file that are missing data compared to the advertised number of frame and parameter values.
                     // There is just too many of those files in the examples to just discard them.
-                    Console.Error.WriteLine($"WARNING: the file does not contains enough data for the expected frame number. It is missing {context.FramesNumber - i} frames.");
+                    Console.Error.WriteLine($"WARNING: the file does not contains enough data for the expected frame number. It is missing {framesNumber - i} frames.");
                     break;
                 }
             }
@@ -101,52 +100,52 @@ namespace SHARP3D.Decoder
 
             // https://electronics.stackexchange.com/a/163236
             // Due to this we skip the odd bit ADC, for the moment at least. Because 13 bits ADC get flags by our algorithm too often to be normal.
-            int analogBitsGuesstimate = 12;
-            switch (context.DataTypeFile)
+            uint analogBitsGuesstimate = 12;
+            switch (dataType)
             {
                 case DataType.INT16:
-                    switch (context.AnalogFormat)
+                    switch (analogFormat)
                     {
                         case AnalogFormatFlag.UNSIGNED:
-                            if (maxAnalogSample <= 4095)
+                            if (absoluteMaxAnalogSample <= 4095)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (maxAnalogSample <= 8191)
+                            //else if (absoluteMaxAnalogSample <= 8191)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (maxAnalogSample <= 16383)
+                            else if (absoluteMaxAnalogSample <= 16383)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (maxAnalogSample <= 32767)
+                            //else if (absoluteMaxAnalogSample <= 32767)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (maxAnalogSample <= 65535)
+                            else if (absoluteMaxAnalogSample <= 65535)
                             {
                                 analogBitsGuesstimate = 16;
                             }
                             break;
                         case AnalogFormatFlag.SIGNED:
-                            if (maxAnalogSample <= 2047)
+                            if (absoluteMaxAnalogSample <= 2047)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (maxAnalogSample <= 4095)
+                            //else if (absoluteMaxAnalogSample <= 4095)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (maxAnalogSample <= 8191)
+                            else if (absoluteMaxAnalogSample <= 8191)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (maxAnalogSample <= 16383)
+                            //else if (absoluteMaxAnalogSample <= 16383)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (maxAnalogSample <= 32767)
+                            else if (absoluteMaxAnalogSample <= 32767)
                             {
                                 analogBitsGuesstimate = 16;
                             }
@@ -154,49 +153,49 @@ namespace SHARP3D.Decoder
                     }
                     break;
                 case DataType.FLOAT32:
-                    switch (maxAnalogSample)
+                    switch (absoluteMaxAnalogSample)
                     {
                         case >= 0:
-                            if (maxAnalogSample <= 4095)
+                            if (absoluteMaxAnalogSample <= 4095)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (maxAnalogSample <= 8191)
+                            //else if (absoluteMaxAnalogSample <= 8191)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (maxAnalogSample <= 16383)
+                            else if (absoluteMaxAnalogSample <= 16383)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (maxAnalogSample <= 32767)
+                            //else if (absoluteMaxAnalogSample <= 32767)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (maxAnalogSample <= 65535)
+                            else if (absoluteMaxAnalogSample <= 65535)
                             {
                                 analogBitsGuesstimate = 16;
                             }
                             break;
 
                         case < 0:
-                            if (maxAnalogSample <= 2047)
+                            if (absoluteMaxAnalogSample <= 2047)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (maxAnalogSample <= 4095)
+                            //else if (absoluteMaxAnalogSample <= 4095)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (maxAnalogSample <= 8191)
+                            else if (absoluteMaxAnalogSample <= 8191)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (maxAnalogSample <= 16383)
+                            //else if (absoluteMaxAnalogSample <= 16383)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (maxAnalogSample <= 32767)
+                            else if (absoluteMaxAnalogSample <= 32767)
                             {
                                 analogBitsGuesstimate = 16;
                             }

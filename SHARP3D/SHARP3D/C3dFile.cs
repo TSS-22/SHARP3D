@@ -1,15 +1,10 @@
 ﻿using SHARP3D.Decoder;
 using SHARP3D.Exceptions;
-using SHARP3D.IO.Data;
 using SHARP3D.IO.Header;
 using SHARP3D.IO.Parameter.General;
-using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Utils.Enum;
-using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Text;
 
 [assembly: InternalsVisibleTo("SHARP3D.Test")]
 [assembly: InternalsVisibleTo("SHARP3D.Explorer")] // To remove for production
@@ -84,119 +79,6 @@ namespace SHARP3D
                 fileStream.Dispose();
             }
         }
-
-        internal int[] GetAnalogOffset(int analogUsed, AnalogFormatFlag analogFormat)
-        {
-            // Some software have the analogoff set as a float.
-            //int analogOffset = 0;
-            int[] analogOffset = new int[analogUsed];
-            try
-            {
-                analogOffset = GetParameter("analog", "offset").Data?
-                    .OfType<object>()
-                    .Select(obj => Convert.ToInt32(obj))
-                    .ToArray() ?? Array.Empty<int>();
-
-            }
-            catch (IndexOutOfRangeException) { }
-            catch (ParameterNotFoundException ex) { }
-            return analogOffset;
-        }
-
-        internal string[] GetXParameters(int used, string group, string parameter)
-        {
-            // For POINT: and ANALOG:
-            // LABELS, DESCRIPTIONS and UNITS
-            // Check the length of group used.
-            // Go by chunk of 255 used values and look for the adequate GROUP:PARAMETERX.
-            int numberOfParameters = (int)Math.Ceiling((double)used / 255);
-            // Create place holder and associated global index for ease of use.
-            string[] parameterValue = new string[used];
-            int paramIndex = 0;
-            int paramLeft = used;
-            bool isLastParam = false;
-
-            for (int i = 0; i < numberOfParameters; i++)
-            {
-                // Check if this is the last parameter number to check
-                if (paramLeft <= 255)
-                {
-                    isLastParam = true;
-                }
-                // Get the number of parameter to extract
-                int paramInBatchToDo = isLastParam ? paramLeft : 255;
-
-                // Get the right parameter name
-                // Because LABELS == LABELS1.
-                // In parameterX, the first one is implicit X == 1
-                // Therefore X "start" at 2
-                string parameterName = $"{parameter}{i + 1}";
-                if (i == 0)
-                {
-                    parameterName = parameter;
-                }
-
-                // Process Parameters
-                try
-                {
-                    char[,]? param = GetParameter(group, parameterName).Data as char[,];
-                    if (param != null)
-                    {
-                        // Check if I have the right number of parameters instance (second dimension of the char array).
-                        // Some files have too much analog channels vs what is actually used. 
-                        int paramInBatch = param.GetLength(1) >= paramInBatchToDo? paramInBatchToDo : param.GetLength(1);
-
-                        for (int j = 0; j < paramInBatch; j++)
-                        {
-                            List<char> tempCharParam = new List<char> { };
-                            for (int k = 0; k < param.GetLength(0); k++)
-                            {
-                                tempCharParam.Add(param[k, j]);
-                            }
-
-                            byte[] utf8Bytes = tempCharParam.Select(c => (byte)c).ToArray();
-                            parameterValue[paramIndex] = Encoding.UTF8.GetString(utf8Bytes).Trim().TrimEnd('\0');
-
-                            paramInBatchToDo--;
-                            paramLeft--;
-                            paramIndex++;
-                        }
-
-                        // If there is some left over
-                        for (int j = 0; j < paramInBatchToDo; j++)
-                        {
-                            parameterValue[paramIndex] = $"Index {paramIndex + 1}. No {parameterName[..^1].ToLower()} provided.";
-                            paramLeft--;
-                            paramIndex++;
-                        }
-                    }
-                    else
-                    {
-                        // We throw an exception because the GROUP:PARAMETERX was not populated at all. 
-                        // It should not happen though, as it is either gonna be filled, not enough filled, or absent
-                        throw new NullReferenceException($"{group.ToUpper()}:{parameterName.ToUpper()} is not populated.");
-                    }
-                    
-                }
-                catch (Exception ex) when (ex is ParameterNotFoundException || ex is NullReferenceException)
-                {
-                    Console.Error.WriteLine($"WARNING: Error with {group.ToUpper()}:{parameterName.ToUpper()}: {ex.Message}. Defaulting to default values for {group.ToUpper()}:{parameterName.ToUpper()} .");
-                    for (int j = 0; j < paramInBatchToDo; j++)
-                    {
-                        parameterValue[paramIndex] = $"Index {paramIndex + 1}. No {parameterName[..^1].ToLower()} provided.";
-                        paramLeft--;
-                        paramIndex++;
-                    }
-                }
-                //if (isLastParam == true)
-                //{
-                //    break;
-                //}
-            }
-
-            return parameterValue;
-        }
-
 
         /// <summary>
         /// Calculates the number of analog samples per 3D frame.
@@ -323,26 +205,6 @@ namespace SHARP3D
         }
 
         /// <summary>
-        /// Extracts an integer value from a given object, handling multiple numeric types.
-        /// </summary>
-        /// <param name="value">The object to extract the integer value from. Can be an int, float, double, or null.</param>
-        /// <returns>
-        /// The integer value of the object if it is an int, float, or double.
-        /// If the object is null or of an unsupported type, returns 0.
-        /// </returns>
-        internal int GetObjectToNumericValue(object? value)
-        {
-            return value switch
-            {
-                int i => i,
-                float f => (int)f,
-                double d => (int)d,
-                _ => 0 // Default value if none of the above
-            };
-        }
-
-
-        /// <summary>
         /// Return the right amount of marker per frame.
         /// </summary>
         /// <param name="frameNumber">The number of frame in the C3D file.</param>
@@ -399,7 +261,7 @@ namespace SHARP3D
         public float ComputeScaleFactor()
         {
             float maxValue = 0f;
-            foreach (List<C3dFilePoint> points in Data.Points)
+            foreach (List<C3dFilePoint> points in Points)
             {
                 foreach (C3dFilePoint point in points)
                 {
@@ -415,6 +277,23 @@ namespace SHARP3D
             return maxValue / 32000;
         }
 
-
+        /// <summary>
+        /// Extracts an integer value from a given object, handling multiple numeric types.
+        /// </summary>
+        /// <param name="value">The object to extract the integer value from. Can be an int, float, double, or null.</param>
+        /// <returns>
+        /// The integer value of the object if it is an int, float, or double.
+        /// If the object is null or of an unsupported type, returns 0.
+        /// </returns>
+        private int GetObjectToNumericValue(object? value)
+        {
+            return value switch
+            {
+                int i => i,
+                float f => (int)f,
+                double d => (int)d,
+                _ => 0 // Default value if none of the above
+            };
+        }
     }
 }
