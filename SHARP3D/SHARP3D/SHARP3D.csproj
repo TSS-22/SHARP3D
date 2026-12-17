@@ -12,8 +12,4 @@
     <None Remove="UserDefinedParameter.json" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Mapping\" />
-  </ItemGroup>
-
 </Project>
