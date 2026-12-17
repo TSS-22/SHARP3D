@@ -23,15 +23,5 @@ namespace SHARP3D.Utils.Structure
         /// Gets or sets the data type used in the C3D file.
         /// </summary>
         public DataType DataTypeFile { get; set; }
-        /// <summary>
-        /// Gets or sets the pointer to the parameter section in the C3D file.
-        /// </summary>
-        public int PointerParameterSection { get; set; }
-
-        /// <summary>
-        /// Gets or sets the pointer to the data section in the C3D file.
-        /// </summary>
-        public int PointerDataSection { get; set; }
-
     }
 }

@@ -1,4 +1,5 @@
-﻿using SHARP3D.IO.Parameter.General;
+﻿using SHARP3D.Exceptions;
+using SHARP3D.IO.Parameter.General;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System.Text;
@@ -361,16 +362,8 @@ namespace SHARP3D.Decoder
             }
 
             // Check if Analog exist:
-            bool doesAnalogExist = true;
-            try
-            {
-                groups.First(g => g.Name?.Equals("analog", StringComparison.OrdinalIgnoreCase) == true);
-            }
-            catch (InvalidOperationException ex)
-            {
-                Console.Error.WriteLine("WARNING: Group ANALOG not found. Cannot create ANALOG:FORMAT parameter. Defaulting to \"SIGNED\" behavior.\nException details: " + ex.Message);
-                doesAnalogExist = false;
-            }
+            bool doesAnalogExist = groups.Any(g =>
+                g.Name?.Equals("analog", StringComparison.OrdinalIgnoreCase) == true);
 
             if (doesAnalogExist)
             {
@@ -454,6 +447,35 @@ namespace SHARP3D.Decoder
 
             // Create and return the list of group/parameter and their index. Return that as a tuple
             return new C3dFileParameterSection(groups.ToList());
+        }
+
+        private static float[] GCorrectAnalogScales(int analogUsed)
+        {
+            float[] tempAnalogChannelScale = new float[] { 0f };
+            try { tempAnalogChannelScale = GetParameter("analog", "scale").Data as float[] ?? new float[] { 0f }; } catch (ParameterNotFoundException ex) { }
+
+            float[] analogChannelScale;
+            if (tempAnalogChannelScale.Length >= analogUsed)
+            {
+                analogChannelScale = tempAnalogChannelScale.Take(analogUsed).ToArray();
+            }
+            else // Some files don't have enough ANALOG:SCALE_CHANNEL. They seems to only have 1 as the scale factor, hence we just add 1 for the missing indexes.
+            {
+
+                float[] paddedArray = new float[analogUsed];
+
+                // Copy the original values
+                Array.Copy(tempAnalogChannelScale, paddedArray, tempAnalogChannelScale.Length);
+
+                // Fill the remaining positions with 1
+                for (int i = tempAnalogChannelScale.Length; i < analogUsed; i++)
+                {
+                    paddedArray[i] = 1f;
+                }
+                analogChannelScale = paddedArray;
+            }
+
+            return analogChannelScale;
         }
     }
 }

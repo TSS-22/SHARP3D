@@ -7,6 +7,7 @@ using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 
@@ -24,7 +25,7 @@ namespace SHARP3D
     /// </remarks>
     public class C3dFile
     {
-        public C3dFileInfo Info { get; set; }
+        public C3dFileInfo Info { get; set; } = new C3dFileInfo();
         /// <summary>
         /// Gets or sets the header information of the C3D file.
         /// </summary>
@@ -33,16 +34,11 @@ namespace SHARP3D
         /// <summary>
         /// Gets or sets the collection of parameters in the C3D file.
         /// </summary>
-        public C3dFileParameterSection Parameters { get; set; }
+        public C3dFileParameterSection Parameters { get; set; } = new C3dFileParameterSection();
 
-        public C3dFileRequiredPoint Point { get; set; }
-        public C3dFileRequiredAnalog Analog { get; set; }
-        public C3dFileRequiredForceplate Forceplate { get; set; }
+        public List<List<C3dFilePoint>> Points = new List<List<C3dFilePoint>>();
 
-        /// <summary>
-        /// Gets or sets the data contained in the C3D file.
-        /// </summary>
-        public C3dFileData Data { get; set; }
+        public List<List<float[]>> Analogs = new List<List<float[]>>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFile"/> class.
@@ -66,432 +62,27 @@ namespace SHARP3D
                 Header = HeaderDecoder.FromFileStream(fileStream);
 
                 Parameters = ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection);
-                // TODO: Sort this "required" parameter shit. It should be possible with my new ParameterSection utilities. For the problematic parameter, I will just keep a specific function
-                // ----start----
-                Analog = GetRequiredParameterAnalog();
-                Point = GetRequiredParameterPoint(Analog.Used, Analog.Rate);
-                Forceplate = GetRequiredParameterForceplate();
 
-                Data = DataDecoder.FromFileStream(GetDataContext());
-
-                
-                // We update the Frames count to reflect the actual amount of frames in the data.
-                // Not the mistake, or the wishful thinking of the entity creating the file.
-                Point.Frames = Data.Points.Count;
-                // We make the choice of recomputing the scale factor
-                Point.Scale = ComputeScaleFactor();
-                // It is usefull to have access to such value later on.
-                Analog.TotalSamples = Data.Analogs.Count * Analog.AnalogframePerFrame;
-                // ---- end -----
-            }
-            catch (Exception ex)
-            {
-                fileStream.Dispose();
-                throw ex;
+                uint recomputedBit = 0;
+                // Carefull sometimes there are no analogs.
+                (Points, Analogs, recomputedBit) = DataDecoder.FromFileStream(
+                        fileStream,
+                        Info.ProcessorFile,
+                        Info.DataTypeFile,
+                        Header.PointerToDataSection,
+                        framesNumber: ,
+                        markersPerFrame: ,
+                        analogChannels: ,
+                        pointScale: ,
+                        ComputeAnalogframesPerFrame(),
+                        GetAnalogFormat()
+                    );
+                // TODO: deal with recomputed bit
             }
             finally
             {
                 fileStream.Dispose();
             }
-            
-        }
-
-        internal C3dFileRequiredForceplate GetRequiredParameterForceplate()
-        {
-            C3dFileRequiredForceplate fileForceplate = new C3dFileRequiredForceplate();
-            
-            // FORCE_PLATFORM:USED - DONE
-            int forceplateUsed = 0;
-            try { 
-                forceplateUsed = GetParameter("force_platform", "used").Data?.GetValue(0) as int? ?? 0;
-            } catch (ParameterNotFoundException ex) 
-            {
-                Console.Error.WriteLine($"WARNING: Parameter FORCE_PLATFORM:USED not found. No force platform will be assessed. {ex.Message}");
-                forceplateUsed = 0;
-            }
-            fileForceplate.Used = forceplateUsed;
-            if (fileForceplate.Used == 0) 
-            {
-                return fileForceplate;
-            }
-
-            //FORCE_PLATFORM:TYPE - DONE
-            ForceplateType[] forceplateType = new ForceplateType[forceplateUsed];
-            
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                try
-                {
-                    forceplateType[idFp] = (ForceplateType)(GetParameter("force_platform", "type").Data?.GetValue(idFp) as int? ??
-                        throw new NullReferenceException($"Forceplate {idFp} type was not defined. Defaulting to ForceplateType.UNKOWN."));
-                }
-                catch (Exception ex) when (
-                ex is ParameterNotFoundException
-                || ex is IndexOutOfRangeException
-                || ex is NullReferenceException)
-                {
-                    forceplateType[idFp] = ForceplateType.UNKOWN;
-                    Console.Error.WriteLine(ex.Message);
-                }
-            }
-            fileForceplate.Type = forceplateType;
-
-            //FORCE_PLATFORM:CAL_MATRIX - DONE
-            // We make the assumption that, as FORCE_PLATFORM:CAL_MATRIX is an optional Parameter
-            // and in the light of the way it is set in the sample file,
-            // we think that CAL_MAT value are only added for TYPE-2 or TYPE-4 force plates.
-            // We can't be sure because none of the sample files allows us to check that assumptions.
-            // Don't go gentle into that good night.
-            List<float[,]> forceplateCalMat = new List<float[,]>();
-            int idCalMat = 0;
-            
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                // Well, a try catch would be nice here
-                int calMatColNb =  6;
-                int calMatRowNb =  6;
-
-                float[,] calMat = new float[calMatColNb, calMatRowNb];
-
-                if ((forceplateType[idFp] == ForceplateType.TYPE_2) || (forceplateType[idFp] == ForceplateType.TYPE_4))
-                {
-                    for (int col = 0; col < calMatColNb; col++)
-                    {
-                        for (int row = 0; row < calMatRowNb; row++)
-                        {
-                            float temp = calMat[col, row] = col == row ? 1.0f : 0.0f;
-                            try
-                            {
-                                calMat[col, row] = (float)(GetParameter("force_platform", "cal_matrix").Data?.GetValue(col, row, idCalMat) as float? ??
-                                    temp);
-                            }
-                            catch (ParameterNotFoundException ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"WARNING: Parameter FORCE_PLATFORM:CAL_MATRIX not found for forceplate {idFp}." +
-                                    $" Defaulting to identity matrix. {ex.Message}"
-                                    );
-                                calMat = ArrayUtils.IdentityMatrix(calMatColNb);
-                                goto CalMatNotFound;
-                            }
-                            catch(ArgumentException ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"WARNING: Parameter FORCE_PLATFORM:CAL_MATRIX not found for forceplate {idFp}." +
-                                    $" Defaulting to identity matrix. {ex.Message}"
-                                    );
-                                calMat = ArrayUtils.IdentityMatrix(calMatColNb);
-                                goto CalMatNotFound;
-                            }
-                        }
-                    }
-                    idCalMat++;
-                }
-                else
-                {
-                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_1)
-                    {
-                        calMat = new float[,] { };
-                    }
-                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_3)
-                    {
-                        calMat = new float[,] { };
-                    }
-                }
-
-                CalMatNotFound:
-                    forceplateCalMat.Add(calMat);
-            }
-            fileForceplate.CalibrationMatrix = forceplateCalMat.ToArray();
-            
-            //FORCE_PLATFORM:CORNERS - DONE
-            List<float[,]> forceplateCorner = new List<float[,]>();
-            
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                float[,] cornerData = new float[3, 4];
-                for (int idCoor = 0; idCoor<3; idCoor++)
-                {
-                    for(int idCorner = 0;idCorner<4; idCorner++)
-                    {
-                        try
-                        {
-                            cornerData[idCoor, idCorner] = (float)(GetParameter("force_platform", "corners").Data?.GetValue(idCoor, idCorner, idFp) as float? ??
-                                throw new NullReferenceException($"Axis {idCoor} of Corner {idCorner} not advertised for forceplate {idFp}."));
-                        }
-                        catch (Exception ex) when (
-                            ex is ParameterNotFoundException
-                            || ex is IndexOutOfRangeException
-                            || ex is NullReferenceException) {
-                        cornerData[idCorner, idCoor] = 0;
-                            Console.Error.WriteLine($"ERROR: Forceplate {idFp}, CORNER [{idCorner},{idCoor}]. {ex.Message}");
-                        }
-                    }
-                }
-                forceplateCorner.Add(cornerData);
-            }
-            fileForceplate.Corners = forceplateCorner.ToArray();
-            
-
-            //FORCE_PLATEFORM:ORIGIN - DONE
-            List<float[]> forceplateOrigin = new List<float[]>();
-
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                float[] originData = new float[3];
-                for (int idOrigin = 0; idOrigin < 3; idOrigin++)
-                {
-                    try
-                    {
-                        originData[idOrigin] = (float)(GetParameter("force_platform", "origin").Data?.GetValue(idOrigin, idFp) as float? ??
-                        throw new NullReferenceException($"ORIGIN Axis {idOrigin} of force plate {idFp}."));
-                    }
-                    catch (Exception ex) when (
-                        ex is ParameterNotFoundException
-                        || ex is IndexOutOfRangeException
-                        || ex is NullReferenceException)
-                    {
-                        originData[idOrigin] = 0;
-                        Console.Error.WriteLine(ex.Message);
-                    }
-                }
-                forceplateOrigin.Add(originData);
-            }
-            fileForceplate.Origin = forceplateOrigin.ToArray();
-
-            //FORCE_PLATFORM:ZERO - DONE
-            (int,int) forceplateZero = (0,1);
-            try
-            {
-                forceplateZero.Item1 = (int)(GetParameter("force_platform", "zero").Data?.GetValue(0) as int? ?? throw new NullReferenceException($"ZERO beginning frame index error."));
-                forceplateZero.Item2 = (int)(GetParameter("force_platform", "zero").Data?.GetValue(1) as int? ?? throw new NullReferenceException($"ZERO last frame index error."));
-
-                if (forceplateZero.Item1 > 0)
-                {
-                    // We make it so that the index work for most of programming language that start on zero
-                    // As C3D first frame is frame 1 and not frame 0.
-                    forceplateZero.Item1--;
-                    forceplateZero.Item2--;
-                }
-            }
-            catch (Exception ex) when (
-                        ex is ParameterNotFoundException
-                        || ex is IndexOutOfRangeException
-                        || ex is NullReferenceException)
-            {
-                Console.Error.WriteLine($"WARNING: Parameter FORCE_PLATFORM:ZERO not found or not populated. Defaulting to (0,1). {ex.Message}");
-            }
-            fileForceplate.Zero = forceplateZero;
-
-            // FORCE_PLATFORM:CHANNEL - DONE
-            List<int[]> forceplateChannel = new List<int[]> { };
-            
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                int nbChannel;
-                int[] tempChannel = new int[] { };
-                try
-                {
-                    // Check how much channels we are expecting from the force plate in regards to its TYPE.
-                    
-                    if (!Sharp3dConstants.ForceplateChannelNumber.TryGetValue(fileForceplate.Type[idFp], out nbChannel))
-                    {
-                        throw new ParameterNotFoundException($"Channel number or TYPE error for force plate {idFp} while collecting CHANNEL.");
-                    }
-                    // Initialize the array to store the channels number
-                    tempChannel = new int[nbChannel];
-                    for (int idChannel = 0; idChannel < nbChannel; idChannel++)
-                    {
-                        // We add a "-1" because channels are specified starting 1 not 0...
-                        // As C3D, just like the frame index, has its index starting 1.
-                        tempChannel[idChannel] = (int)(GetParameter("force_platform", "channel").Data?.GetValue(idChannel, idFp) as int? ?? throw new NullReferenceException($"CHANNEL inedx {idChannel} error for force plate {idFp}.")) - 1;
-                    }
-                    forceplateChannel.Add(tempChannel);
-                }
-                catch (Exception ex) when (
-                            ex is ParameterNotFoundException
-                            || ex is IndexOutOfRangeException
-                            || ex is NullReferenceException)
-                {
-                    // We add an empty array for channels.
-                    forceplateChannel.Add(tempChannel);
-                    Console.Error.WriteLine($"No channels linked to forceplate {idFp}. Bad channel advertisement." +
-                        $" Channels advertised before error: {string.Join(", ", tempChannel)}. {ex.Message}");
-                }
-            }
-            fileForceplate.Channel = forceplateChannel.ToArray();
-            
-
-            return fileForceplate;
-        }
-        internal C3dFileRequiredAnalog GetRequiredParameterAnalog()
-        {
-            C3dFileRequiredAnalog fileAnalog = new C3dFileRequiredAnalog();
-
-            try
-            {
-                fileAnalog.Bits = GetParameter("analog", "bits").Data?.GetValue(0) as int? ?? 12;
-                // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
-                //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
-                if (Analog.Bits <= 0)
-                {
-                    Analog.Bits = ParameterDecoder.ComputeAnalogBit();
-                }
-            }
-            catch (ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine($"WARNING: {ex.Message}. Rebuilding from heuristic. See https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html.");
-                fileAnalog.Bits = 0;
-            }
-            catch(IndexOutOfRangeException ex)
-            {
-                //Sample05 has empty ANALOG:BITS
-                fileAnalog.Bits = 12;
-            }
-
-            fileAnalog.GeneralScale = GetAnalogGeneralScale();
-            fileAnalog.Rate = GetAnalogRate();
-            fileAnalog.Used = GetAnalogUsed();
-            fileAnalog.ChannelScale = GetAnalogScales(fileAnalog.Used);
-            fileAnalog.Offset = GetAnalogOffset(fileAnalog.Used, GetAnalogFormat());
-            fileAnalog.Labels = GetXParameters(fileAnalog.Used, "analog", "labels");
-            fileAnalog.Descriptions = GetXParameters(fileAnalog.Used, "analog", "descriptions");
-            fileAnalog.Units = GetXParameters(fileAnalog.Used, "analog", "units");
-            fileAnalog.AnalogframePerFrame = GetAnalogframesPerFrame(Header.Rate3dFrame, GetAnalogRate()); ;
-            return fileAnalog;
-        }
-
-        internal C3dFileRequiredPoint GetRequiredParameterPoint(int analogUsed, float analogRate)
-        {
-            C3dFileRequiredPoint filePoint = new C3dFileRequiredPoint();
-
-            filePoint.Frames = GetFrame();
-            filePoint.Rate = GetParameter("point", "rate").Data?.GetValue(0) as float? ?? 0f;
-            filePoint.Scale = Header.ScaleFactor;
-            
-            // See GetRightAmountMarkerPerFrame. Simple answer: some people fucked up and now we have to go through hoops to make it work reliably.
-            int markersPerFrame = GetParameter("point", "used").Data?.GetValue(0) as int? ?? 0;
-            filePoint.Used = GetRightAmountMarkerPerFrame(
-                filePoint.Frames,
-                analogUsed,
-                GetAnalogframesPerFrame(filePoint.Rate, analogRate),
-                    Header.MarkersPerFrame,
-                    markersPerFrame,
-                    Header.PointerToDataSection,
-                    Info.FileLength,
-                    Info.DataTypeFile
-                    );
-            filePoint.Labels = GetXParameters(filePoint.Used, "point", "labels");
-            filePoint.Descriptions = GetXParameters(filePoint.Used, "point", "descriptions");
-            try
-            {
-                char[]? tempUnits = GetParameter("point", "units").Data as char[];
-                if (tempUnits == null)
-                {
-                    throw new ParameterNotFoundException("POINT:UNITS is not populated.");
-                }
-                else
-                {
-                    filePoint.Units = new string(tempUnits).Trim().TrimEnd('\0');
-                }
-            }
-            catch(ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine($"WARNING: {ex.Message}. Defaulting to default C3D Point units: 'mm'");
-                filePoint.Units = "mm";
-            }
-            
-
-                return filePoint;
-        }
-
-        internal float GetAnalogRate()
-        {
-            try
-            {
-                return GetParameter("analog", "rate").Data?.GetValue(0) as float? ?? 0f; // Contradiction in the C3D documentation. Should have put more info, I forgot what it was.
-            } // Seems alright to me.
-            catch (ParameterNotFoundException ex) 
-            {
-                Console.Error.WriteLine("WARNING: No ANALOG:RATE parameter found. Defaulting to 0 Hz for analog data.");
-                return 0f;
-            }   
-        }
-
-        internal int GetAnalogUsed()
-        {
-            try 
-            { 
-                return GetParameter("analog", "used").Data?.GetValue(0) as int? ?? 0; 
-            } 
-            catch (ParameterNotFoundException ex) 
-            {
-                Console.Error.WriteLine("WARNING: No ANALOG:USED parameter found. Defaulting to 0 analog channels.");
-                return 0;
-            }
-        }
-
-        internal float GetAnalogGeneralScale()
-        {
-            try 
-            {
-                return GetParameter("analog", "gen_scale").Data?.GetValue(0) as float? ?? 1f; 
-            } catch (ParameterNotFoundException ex) 
-            {
-                return 1f;
-            }
-        }
-
-        internal float[] GetAnalogScales(int analogUsed)
-        {
-            float[] tempAnalogChannelScale = new float[] { 0f };
-            try { tempAnalogChannelScale = GetParameter("analog", "scale").Data as float[] ?? new float[] { 0f }; } catch (ParameterNotFoundException ex) { }
-
-            float[] analogChannelScale;
-            if (tempAnalogChannelScale.Length >= analogUsed)
-            {
-                analogChannelScale = tempAnalogChannelScale.Take(analogUsed).ToArray();
-            }
-            else // Some files don't have enough ANALOG:SCALE_CHANNEL. They seems to only have 1 as the scale factor, hence we just add 1 for the missing indexes.
-            {
-
-                float[] paddedArray = new float[analogUsed];
-
-                // Copy the original values
-                Array.Copy(tempAnalogChannelScale, paddedArray, tempAnalogChannelScale.Length);
-
-                // Fill the remaining positions with 1
-                for (int i = tempAnalogChannelScale.Length; i < analogUsed; i++)
-                {
-                    paddedArray[i] = 1f;
-                }
-                analogChannelScale = paddedArray;
-            }
-
-            return analogChannelScale;
-        }
-
-        internal AnalogFormatFlag GetAnalogFormat()
-        {
-            // That's the default so we don't care if it is anything else than unsigned. If we can find better strategy than the one from C3D User guide, we will implement it here.
-            AnalogFormatFlag analogFormat = AnalogFormatFlag.SIGNED;
-
-            Array analogFormatValue = Sharp3dConstants.SignedArrayString;
-            try
-            {
-                analogFormatValue = GetParameter("analog", "format").Data;
-            }
-            catch (ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine("WARNING: No ANALOG:FORMAT parameter found. Defaulting to SIGNED format for analog data.");
-            }
-
-            if (analogFormatValue == Sharp3dConstants.UnsignedArrayString)
-            {
-                analogFormat = AnalogFormatFlag.UNSIGNED;
-            }
-
-            return analogFormat;
         }
 
         internal int[] GetAnalogOffset(int analogUsed, AnalogFormatFlag analogFormat)
@@ -608,73 +199,6 @@ namespace SHARP3D
 
 
         /// <summary>
-        /// Gets a parameter from the C3D file by its group and parameter name.
-        /// </summary>
-        /// <param name="groupName">The name of the parameter group.</param>
-        /// <param name="parameterName">The name of the parameter.</param>
-        /// <returns>A <see cref="C3dFileParameter"/> object representing the requested parameter.</returns>
-        public C3dFileParameter GetParameter(string groupName, string parameterName)
-        {
-            (int indexGroup,int indexParameter) indexParameter = Parameters.GetParameterIndex(groupName, parameterName);
-            return Parameters.Groups[indexParameter.indexGroup].Parameters[indexParameter.indexParameter];
-        }
-
-        internal C3dFileDataContext GetDataContext()
-        {
-            C3dSoftware softwareUsedForFile = C3dSoftware.UNKOWN;
-            try
-            {
-                string tempSoftware = new string((char[])GetParameter("manufacturer", "software").Data);
-                if (tempSoftware.Contains("codamotion", StringComparison.OrdinalIgnoreCase))
-                {
-                    softwareUsedForFile = C3dSoftware.CODAMOTION;
-                }
-            }
-            catch (Exception ex)
-            {
-                // Do nothing. Keep default value.
-            }
-
-            // TODO: actually sort the error that can come
-            return new C3dFileDataContext(
-                c3dStream: c3dStream,
-                processor: processor,
-                dataTypeFile: dataTypeFile,
-                pointerDataSection: Header.PointerToDataSection,
-                framesNumber: Point.Frames,
-                markersPerFrame: Point.Used,
-                pointRate: Point.Rate,
-                analogRate: Analog.Rate,
-                analogChannels: Analog.Used,
-                pointScale: Point.Scale,
-                analogGeneralScale: Analog.GeneralScale,
-                analogChannelScale: Analog.ChannelScale,
-                analogOffset: Analog.Offset,
-                analogframePerFrame: Analog.AnalogframePerFrame,
-                analogFormat: GetAnalogFormat(),
-                softwareUsed: softwareUsedForFile
-                ); ;
-        }
-
-        /// <summary>
-        /// Reads the data from the C3D file.
-        /// </summary>
-        /// <param name="c3dStream">The file stream to read from.</param>
-        /// <param name="processor">The processor type used to create the C3D file.</param>
-        /// <param name="dataTypeFile">The data type used in the C3D file.</param>
-        /// <param name="pointScale">The point scale factor.</param>
-        /// <returns>A <see cref="C3dFileData"/> object containing the data. And an int containing the ANALOG:BITS guesstimate.</returns>
-        internal C3dFileData GetData(C3dFileDataContext dataContext)
-        { 
-            return DataDecoder.FromFileStream(dataContext);
-        }
-
-        internal int ComputeAnalogBit()
-        {
-            return ParameterDecoder.ComputeAnalogBit();
-        }
-
-        /// <summary>
         /// Calculates the number of analog samples per 3D frame.
         /// </summary>
         /// <param name="pointRate">
@@ -689,9 +213,9 @@ namespace SHARP3D
         /// <remarks>
         /// The result is calculated as the ratio of <paramref name="analogRate"/> to <paramref name="pointRate"/>.
         /// If this ratio is not an integer, the function will try to recover this value from the word 10 of the header, according to the page 27 of the <see href="https://www.c3d.org/docs/C3D_User_Guide.pdf">C3D User guide</see>, as the C3D file format requires this ratio to be an integer.
-        /// We started using the division of the analog rate and the point rate due to the descriptions in the Data sectin of the guide and because some files don't have an actual valid value in WORD 10 of the C3D headers, but some badly formatted files require the use of WORD 10 of the C3D headers.
+        /// We started using the division of the analog rate and the point rate due to the descriptions in the Data section of the guide and because some files don't have an actual valid value in WORD 10 of the C3D headers, but some badly formatted files require the use of WORD 10 of the C3D headers.
         /// </remarks>
-        internal int GetAnalogframesPerFrame(float pointRate, float analogRate)
+        public int ComputeAnalogframesPerFrame(float pointRate, float analogRate)
         {
             float analogSamplePerFrame;
             if (analogRate > pointRate) 
@@ -872,7 +396,7 @@ namespace SHARP3D
 
         // If I Get it by computation, then I should only get it this way and not store it ?
         // C3D fucking sucks ass
-        internal float ComputeScaleFactor()
+        public float ComputeScaleFactor()
         {
             float maxValue = 0f;
             foreach (List<C3dFilePoint> points in Data.Points)

@@ -28,7 +28,18 @@ namespace SHARP3D.Decoder
         /// <exception cref="NotSupportedException">
         /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
         /// </exception>
-        public static C3dFileData FromFileStream(C3dFileDataContext context) 
+        public static (C3dFileData, uint) FromFileStream(
+            FileStream c3dStream,
+            ProcessorType processor,
+            DataType dataType,
+            int pointerToDataSection,
+            int framesNumber,
+            int usedTrajectory,
+            int usedAnalog,
+            float pointScale,
+            int analogFramePerFrame,
+            AnalogFormatFlag analogFormat
+            ) 
         {
             // TODO: Add the check for AnalogSamplePerFrame, total number of analog sample must be a mutliple of this. In the way the c3d file is done there is a better way to check for that I think
             context.C3dStream.Seek(context.PointerDataSection, SeekOrigin.Begin);
@@ -193,15 +204,7 @@ namespace SHARP3D.Decoder
                     }
                     break;
             }
-
-            return (
-                new C3dFileData
-                    {
-                        Points = points,
-                        Analogs = analogs
-                },
-                analogBitsGuesstimate
-                );
+            return (points, analogs, analogBitsGuesstimate);
         }
 
         /// <summary>
@@ -368,14 +371,6 @@ namespace SHARP3D.Decoder
                     residualInt = intCamSignResidual[1];
                 }
                 
-
-                // Because of Codamotion that invert the bytes order of Word 4 of the C3D data frame.
-                //if (context.Software == C3dSoftware.CODAMOTION) 
-                //{
-                //    byte tempSwitch = camAndSign;
-                //    camAndSign = (byte)residualInt;
-                //    residualInt = tempSwitch;
-                //}
                 bool[] cameraMask = GetCameraMask(camAndSign);
                 // Cf C3d.Save()
                 // That way we only provide what is actually viable precision of the residual
