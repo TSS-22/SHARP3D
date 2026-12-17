@@ -22,6 +22,6 @@ namespace SHARP3D.Utils.Structure
         /// <summary>
         /// Gets or sets the data type used in the C3D file.
         /// </summary>
-        public DataType DataTypeFile { get; set; }
+        public C3dParameterDataType DataTypeFile { get; set; }
     }
 }

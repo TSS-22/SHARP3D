@@ -16,7 +16,7 @@ namespace SHARP3D.Test.Tests
         public static readonly List<C3dFileParameter> Parameters = new List<C3dFileParameter>();
 
         // Parameter variables
-        public static readonly DataType DataTypeFile = DataType.FLOAT32;
+        public static readonly C3dParameterDataType DataTypeFile = C3dParameterDataType.FLOAT32;
         public static readonly int NbOfDimensions = 1;
         public static readonly Array IntArray1 = TestingTools.CreateIntArray(5, 1);
         public static readonly Array IntArray2 = TestingTools.CreateIntArray(5, 2);

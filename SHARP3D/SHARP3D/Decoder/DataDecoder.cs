@@ -1,6 +1,7 @@
 ﻿using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
+using System.ComponentModel.DataAnnotations;
 
 
 namespace SHARP3D.Decoder
@@ -30,7 +31,7 @@ namespace SHARP3D.Decoder
         public static (List<List<C3dFilePoint>>, List<List<float[]>>, uint) FromFileStream(
             FileStream c3dStream,
             ProcessorType processor,
-            DataType dataType,
+            C3dParameterDataType dataType,
             int pointerToDataSection,
             int framesNumber,
             int usedTrajectory,
@@ -45,19 +46,19 @@ namespace SHARP3D.Decoder
 
             List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
             List<List<float[]>> analogs = new List<List<float[]>>();
-            uint absoluteMaxAnalogSample = 0;
+            int maxAnalogSample = 0;
 
             for (int i = 0; i < framesNumber; i++)
             {
                 try
                 {
-                    (List<C3dFilePoint> PointFrame, List<float[]> AnalogFrame, uint AnalogBit) frame;
+                    (List<C3dFilePoint> PointFrame, List<float[]> AnalogFrame, int AnalogBit) frame;
                     switch (dataType)
                     {
-                        case DataType.INT16:
+                        case C3dParameterDataType.INT16:
                             frame = ReadDataFrameInt16();
                             break;
-                        case DataType.FLOAT32:
+                        case C3dParameterDataType.FLOAT32:
                             frame = ReadDataFrameFloat32();
                             break;
                         default:
@@ -66,9 +67,9 @@ namespace SHARP3D.Decoder
                     points.Add(frame.Item1);
                     analogs.Add(frame.Item2);
 
-                    if (absoluteMaxAnalogSample < Math.Abs(frame.Item3))
+                    if (maxAnalogSample < Math.Abs(frame.Item3))
                     {
-                        absoluteMaxAnalogSample = frame.Item3;
+                        maxAnalogSample = frame.Item3;
                     }
                 }
                 catch (EndOfStreamException e)
@@ -80,6 +81,12 @@ namespace SHARP3D.Decoder
                 }
             }
 
+            
+            return (points, analogs, GuessAnalogBit(dataType, analogFormat, maxAnalogSample));
+        }
+
+        private static uint GuessAnalogBit(C3dParameterDataType dataType, AnalogFormatFlag analogFormat, int maxAnalogSample)
+        {
             // Compute the guesstimate ANALOG:BITS value.
             // This is not a foolproof solution, but it is as best as it will get.
             //Unsigned Integers
@@ -103,99 +110,99 @@ namespace SHARP3D.Decoder
             uint analogBitsGuesstimate = 12;
             switch (dataType)
             {
-                case DataType.INT16:
+                case C3dParameterDataType.INT16:
                     switch (analogFormat)
                     {
                         case AnalogFormatFlag.UNSIGNED:
-                            if (absoluteMaxAnalogSample <= 4095)
+                            if (maxAnalogSample <= 4095)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (absoluteMaxAnalogSample <= 8191)
+                            //else if (maxAnalogSample <= 8191)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (absoluteMaxAnalogSample <= 16383)
+                            else if (maxAnalogSample <= 16383)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (absoluteMaxAnalogSample <= 32767)
+                            //else if (maxAnalogSample <= 32767)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (absoluteMaxAnalogSample <= 65535)
+                            else if (maxAnalogSample <= 65535)
                             {
                                 analogBitsGuesstimate = 16;
                             }
                             break;
                         case AnalogFormatFlag.SIGNED:
-                            if (absoluteMaxAnalogSample <= 2047)
+                            if (maxAnalogSample <= 2047)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (absoluteMaxAnalogSample <= 4095)
+                            //else if (maxAnalogSample <= 4095)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (absoluteMaxAnalogSample <= 8191)
+                            else if (maxAnalogSample <= 8191)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (absoluteMaxAnalogSample <= 16383)
+                            //else if (maxAnalogSample <= 16383)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (absoluteMaxAnalogSample <= 32767)
+                            else if (maxAnalogSample <= 32767)
                             {
                                 analogBitsGuesstimate = 16;
                             }
                             break;
                     }
                     break;
-                case DataType.FLOAT32:
-                    switch (absoluteMaxAnalogSample)
+                case C3dParameterDataType.FLOAT32:
+                    switch (maxAnalogSample)
                     {
                         case >= 0:
-                            if (absoluteMaxAnalogSample <= 4095)
+                            if (maxAnalogSample <= 4095)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (absoluteMaxAnalogSample <= 8191)
+                            //else if (maxAnalogSample <= 8191)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (absoluteMaxAnalogSample <= 16383)
+                            else if (maxAnalogSample <= 16383)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (absoluteMaxAnalogSample <= 32767)
+                            //else if (maxAnalogSample <= 32767)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (absoluteMaxAnalogSample <= 65535)
+                            else if (maxAnalogSample <= 65535)
                             {
                                 analogBitsGuesstimate = 16;
                             }
                             break;
 
                         case < 0:
-                            if (absoluteMaxAnalogSample <= 2047)
+                            if (maxAnalogSample <= 2047)
                             {
                                 analogBitsGuesstimate = 12;
                             }
-                            //else if (absoluteMaxAnalogSample <= 4095)
+                            //else if (maxAnalogSample <= 4095)
                             //{
                             //    analogBitsGuesstimate = 13;
                             //}
-                            else if (absoluteMaxAnalogSample <= 8191)
+                            else if (maxAnalogSample <= 8191)
                             {
                                 analogBitsGuesstimate = 14;
                             }
-                            //else if (absoluteMaxAnalogSample <= 16383)
+                            //else if (maxAnalogSample <= 16383)
                             //{
                             //    analogBitsGuesstimate = 15;
                             //}
-                            else if (absoluteMaxAnalogSample <= 32767)
+                            else if (maxAnalogSample <= 32767)
                             {
                                 analogBitsGuesstimate = 16;
                             }
@@ -203,7 +210,7 @@ namespace SHARP3D.Decoder
                     }
                     break;
             }
-            return (points, analogs, analogBitsGuesstimate);
+            return analogBitsGuesstimate;
         }
 
         /// <summary>

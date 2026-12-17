@@ -6,7 +6,7 @@
     /// <remarks>
     /// The integer values correspond to the byte size of each data type, with CHAR being a special case.
     /// </remarks>
-    public enum DataType : int
+    public enum C3dParameterDataType : int
     {
         /// <summary>
         /// Character data type, represented as a special case with value -1.

@@ -131,9 +131,9 @@ namespace SHARP3D.Decoder
             return C3dBytesConvertor.ToFloat(valueBuffer, GetProcessorType(c3dStream));
         }
 
-        public static DataType GetDataType(FileStream fileStream)
+        public static C3dParameterDataType GetDataType(FileStream fileStream)
         {
-            return GetPointScale(fileStream) < 0 ? DataType.FLOAT32 : DataType.INT16;
+            return GetPointScale(fileStream) < 0 ? C3dParameterDataType.FLOAT32 : C3dParameterDataType.INT16;
         }
     }
 }

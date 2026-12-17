@@ -32,13 +32,13 @@ namespace SHARP3D.Utils.Logic
         /// <code>
         /// byte[] vector = new byte[] { 1, 0, 2, 0, 3, 0, 4, 0 };
         /// int[] dimensions = new int[] { 2, 2 };
-        /// Array matrix = Fortran.VectorToMatrix&lt;short&gt;(vector, dimensions, DataType.INT16, ProcessorType.INTEL);
+        /// Array matrix = Fortran.VectorToMatrix&lt;short&gt;(vector, dimensions, C3dParameterDataType.INT16, ProcessorType.INTEL);
         /// </code>
         /// </example>
         internal static Array VectorToMatrix<T>(
             byte[] vector,
             int[] dimensions,
-            DataType dataTypeFile,
+            C3dParameterDataType dataTypeFile,
             ProcessorType processor = ProcessorType.UNKOWN
             )
         {
@@ -55,7 +55,7 @@ namespace SHARP3D.Utils.Logic
             {
                 throw new ArgumentException("Dimensions must be greater than 0.");
             }
-            if (processor == ProcessorType.UNKOWN && (dataTypeFile == DataType.INT16 || dataTypeFile == DataType.FLOAT32))
+            if (processor == ProcessorType.UNKOWN && (dataTypeFile == C3dParameterDataType.INT16 || dataTypeFile == C3dParameterDataType.FLOAT32))
             {
                 throw new ArgumentException("Choose supported processor to convert C3D binaries to INT16 or FLOAT32.");
             }
@@ -85,19 +85,19 @@ namespace SHARP3D.Utils.Logic
                 //Array.Reverse(indices);
                 switch (dataTypeFile)
                 {
-                    case DataType.CHAR:
+                    case C3dParameterDataType.CHAR:
                         matrix.SetValue((char)vector[i], indices);
                         break;
-                    case DataType.BYTE:
+                    case C3dParameterDataType.BYTE:
                         matrix.SetValue(vector[i], indices);
                         break;
-                    case DataType.INT16:
+                    case C3dParameterDataType.INT16:
                         matrix.SetValue(C3dBytesConvertor.ToInt(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
                         break;
-                    case DataType.FLOAT32:
+                    case C3dParameterDataType.FLOAT32:
                         matrix.SetValue(C3dBytesConvertor.ToFloat(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
                         break;
-                    case DataType.UINT16:
+                    case C3dParameterDataType.UINT16:
                         matrix.SetValue(C3dBytesConvertor.ToUInt(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
                         break;
                     default:

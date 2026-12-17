@@ -85,7 +85,7 @@ namespace SHARP3D.IO.Parameter.General
         /// </para>
         /// The data type of the parameter.
         /// </summary>
-        public DataType DataTypeFile { get; set; }
+        public C3dParameterDataType DataTypeFile { get; set; }
 
         /// <summary>
         /// <para>

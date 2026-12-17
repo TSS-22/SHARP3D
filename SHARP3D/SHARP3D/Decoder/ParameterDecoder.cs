@@ -115,13 +115,13 @@ namespace SHARP3D.Decoder
                 {
                     // Parameter fields variables
                     int numberOfDimensions;
-                    DataType dataTypeFile;
+                    C3dParameterDataType dataTypeFile;
                     int[]? dimensions = null;
                     byte[] dimensionsBuffer;
                     byte[] dataBuffer;
                     Array data;
 
-                    dataTypeFile = (DataType)(sbyte)c3dStream.ReadByte();
+                    dataTypeFile = (C3dParameterDataType)(sbyte)c3dStream.ReadByte();
                     numberOfDimensions = c3dStream.ReadByte();
 
                     // Because the frames parameters shoudl be read as unsigned INT16. Conversion to signed INT32, the C# default is not an issue. It just matter at the binary conversion level.
@@ -130,9 +130,9 @@ namespace SHARP3D.Decoder
                         || name=="LONG_FRAMES"
                         || name=="ACTUAL_START_FIELD"
                         || name=="ACTUAL_END_FIELD"
-                        ) && dataTypeFile == DataType.INT16)
+                        ) && dataTypeFile == C3dParameterDataType.INT16)
                     {
-                        dataTypeFile = DataType.UINT16;
+                        dataTypeFile = C3dParameterDataType.UINT16;
                     }
 
                     if (numberOfDimensions > 0) // Non scalar
@@ -152,17 +152,17 @@ namespace SHARP3D.Decoder
                             dataBuffer = new byte[0];
                             switch (dataTypeFile)
                             {
-                                case DataType.CHAR:
+                                case C3dParameterDataType.CHAR:
                                     data = Array.CreateInstance(typeof(char), 0);
                                     break;
-                                case DataType.BYTE:
+                                case C3dParameterDataType.BYTE:
                                     data = Array.CreateInstance(typeof(byte), 0);
                                     break;
-                                case DataType.UINT16:
-                                case DataType.INT16:
+                                case C3dParameterDataType.UINT16:
+                                case C3dParameterDataType.INT16:
                                     data = Array.CreateInstance(typeof(int), 0);
                                     break;
-                                case DataType.FLOAT32:
+                                case C3dParameterDataType.FLOAT32:
                                     data = Array.CreateInstance(typeof(float), 0);
                                     break;
                                 default:
@@ -174,7 +174,7 @@ namespace SHARP3D.Decoder
                             dataBuffer = new byte[Math.Abs((int)dataTypeFile) * dimensions.Aggregate((acc, val) => acc * val)];
                             switch (dataTypeFile)
                             {
-                                case DataType.CHAR:
+                                case C3dParameterDataType.CHAR:
                                     c3dStream.ReadExactly(dataBuffer);
                                     data = Fortran.VectorToMatrix<char>(
                                         dataBuffer,
@@ -183,7 +183,7 @@ namespace SHARP3D.Decoder
                                         processorFile
                                         ); // Does that work? crazy
                                     break;
-                                case DataType.BYTE:
+                                case C3dParameterDataType.BYTE:
                                     c3dStream.ReadExactly(dataBuffer);
                                     data = Fortran.VectorToMatrix<byte>(
                                         dataBuffer,
@@ -192,8 +192,8 @@ namespace SHARP3D.Decoder
                                         processorFile
                                         );
                                     break;
-                                case DataType.UINT16:
-                                case DataType.INT16:
+                                case C3dParameterDataType.UINT16:
+                                case C3dParameterDataType.INT16:
                                     c3dStream.ReadExactly(dataBuffer);
                                     data = Fortran.VectorToMatrix<int>(
                                         dataBuffer,
@@ -202,7 +202,7 @@ namespace SHARP3D.Decoder
                                         processorFile
                                         );
                                     break;
-                                case DataType.FLOAT32:
+                                case C3dParameterDataType.FLOAT32:
                                     c3dStream.ReadExactly(dataBuffer);
                                     data = Fortran.VectorToMatrix<float>(
                                         dataBuffer,
@@ -249,7 +249,7 @@ namespace SHARP3D.Decoder
                         dataBuffer = new byte[Math.Abs((int)dataTypeFile)];
                         switch (dataTypeFile)
                         {
-                            case DataType.CHAR:
+                            case C3dParameterDataType.CHAR:
                                 c3dStream.ReadExactly(dataBuffer);
                                 data = Fortran.VectorToMatrix<char>(
                                     dataBuffer,
@@ -258,7 +258,7 @@ namespace SHARP3D.Decoder
                                     processorFile
                                     ); // Does that work? crazy
                                 break;
-                            case DataType.BYTE:
+                            case C3dParameterDataType.BYTE:
                                 c3dStream.ReadExactly(dataBuffer);
                                 data = Fortran.VectorToMatrix<byte>(
                                     dataBuffer,
@@ -267,8 +267,8 @@ namespace SHARP3D.Decoder
                                     processorFile
                                     );
                                 break;
-                            case DataType.UINT16:
-                            case DataType.INT16:
+                            case C3dParameterDataType.UINT16:
+                            case C3dParameterDataType.INT16:
                                 c3dStream.ReadExactly(dataBuffer);
                                 data = Fortran.VectorToMatrix<int>(
                                     dataBuffer,
@@ -277,7 +277,7 @@ namespace SHARP3D.Decoder
                                     processorFile
                                     );
                                 break;
-                            case DataType.FLOAT32:
+                            case C3dParameterDataType.FLOAT32:
                                 c3dStream.ReadExactly(dataBuffer);
                                 data = Fortran.VectorToMatrix<float>(
                                     dataBuffer,
@@ -394,7 +394,7 @@ namespace SHARP3D.Decoder
                         Id = Math.Abs(groups.FirstOrDefault(g => g.Name?.Equals("analog", StringComparison.OrdinalIgnoreCase) == true).Id),
                         Name = analogFormatName,
                         PointerNextParameterStruct = 0, // Is that gonna be a problem later on?
-                        DataTypeFile = DataType.CHAR,
+                        DataTypeFile = C3dParameterDataType.CHAR,
                         NbOfDimensions = 1,
                         Dimensions = new int[] { "SIGNED".Length },
                         Data = dataAnalogFormat,
@@ -419,7 +419,7 @@ namespace SHARP3D.Decoder
                         {
                             for (int i = 0; i < groups[g].Parameters.Count; i++)
                             {
-                                if (groups[g].Parameters[i].DataTypeFile == DataType.INT16)
+                                if (groups[g].Parameters[i].DataTypeFile == C3dParameterDataType.INT16)
                                 {
                                     // Convert the data from signed to unsigned
                                     int[] signedData = (int[])groups[g].Parameters[i].Data;
@@ -431,7 +431,7 @@ namespace SHARP3D.Decoder
                                     // Fix: Copy struct, modify, then assign back
                                     C3dFileParameter tempParameter = groups[g].Parameters[i];
                                     tempParameter.Data = unsignedData;
-                                    tempParameter.DataTypeFile = DataType.UINT16;
+                                    tempParameter.DataTypeFile = C3dParameterDataType.UINT16;
                                     groups[g].Parameters[i] = tempParameter;
                                 }
                             }
