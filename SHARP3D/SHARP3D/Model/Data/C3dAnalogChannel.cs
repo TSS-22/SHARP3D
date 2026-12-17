@@ -74,7 +74,7 @@
         /// The sample series of this channel. Contains raw integer-scale
         /// samples.
         /// </summary>
-        public List<float> Data = new List<float>();
+        public List<long> Data = new List<long>();
 
 
         /// <summary>
@@ -100,7 +100,7 @@
             float generalScale,
             float scale,
             int offset,
-            List<float> unscaledData
+            List<long> unscaledData
             )
         {
             Bits = bits;

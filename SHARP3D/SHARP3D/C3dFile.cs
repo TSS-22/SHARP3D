@@ -33,7 +33,7 @@ namespace SHARP3D
 
         public List<List<C3dFilePoint>> Points = new List<List<C3dFilePoint>>();
 
-        public List<List<float[]>> Analogs = new List<List<float[]>>();
+        public List<List<long[]>> Analogs = new List<List<long[]>>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFile"/> class.

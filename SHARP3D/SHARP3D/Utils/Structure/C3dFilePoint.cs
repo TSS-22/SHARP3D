@@ -2,7 +2,7 @@
 
 namespace SHARP3D.Utils.Structure
 {
-    public struct C3dFilePoint
+    public class C3dFilePoint
     {
         public Vector3 Coordinate;
 

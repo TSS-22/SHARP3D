@@ -28,6 +28,135 @@ namespace SHARP3D.Parser
             return analogOffset;
         }
 
+        private static uint GuessAnalogBit(C3dParameterDataType dataType, AnalogFormatFlag analogFormat, int maxAnalogSample)
+        {
+            // Compute the guesstimate ANALOG:BITS value.
+            // This is not a foolproof solution, but it is as best as it will get.
+            //Unsigned Integers
+
+            //    12 - bit: 0 to 4,095
+            //    13 - bit: 0 to 8,191
+            //    14 - bit: 0 to 16,383
+            //    15 - bit: 0 to 32,767
+            //    16 - bit: 0 to 65,535
+
+            //Signed Integers(Two's Complement)
+
+            //    12 - bit: -2,048 to 2,047
+            //    13 - bit: -4,096 to 4,095
+            //    14 - bit: -8,192 to 8,191
+            //    15 - bit: -16,384 to 16,383
+            //    16 - bit: -32,768 to 32,767
+
+            // https://electronics.stackexchange.com/a/163236
+            // Due to this we skip the odd bit ADC, for the moment at least. Because 13 bits ADC get flags by our algorithm too often to be normal.
+            uint analogBitsGuesstimate = 12;
+            switch (dataType)
+            {
+                case C3dParameterDataType.INT16:
+                    switch (analogFormat)
+                    {
+                        case AnalogFormatFlag.UNSIGNED:
+                            if (maxAnalogSample <= 4095)
+                            {
+                                analogBitsGuesstimate = 12;
+                            }
+                            //else if (maxAnalogSample <= 8191)
+                            //{
+                            //    analogBitsGuesstimate = 13;
+                            //}
+                            else if (maxAnalogSample <= 16383)
+                            {
+                                analogBitsGuesstimate = 14;
+                            }
+                            //else if (maxAnalogSample <= 32767)
+                            //{
+                            //    analogBitsGuesstimate = 15;
+                            //}
+                            else if (maxAnalogSample <= 65535)
+                            {
+                                analogBitsGuesstimate = 16;
+                            }
+                            break;
+                        case AnalogFormatFlag.SIGNED:
+                            if (maxAnalogSample <= 2047)
+                            {
+                                analogBitsGuesstimate = 12;
+                            }
+                            //else if (maxAnalogSample <= 4095)
+                            //{
+                            //    analogBitsGuesstimate = 13;
+                            //}
+                            else if (maxAnalogSample <= 8191)
+                            {
+                                analogBitsGuesstimate = 14;
+                            }
+                            //else if (maxAnalogSample <= 16383)
+                            //{
+                            //    analogBitsGuesstimate = 15;
+                            //}
+                            else if (maxAnalogSample <= 32767)
+                            {
+                                analogBitsGuesstimate = 16;
+                            }
+                            break;
+                    }
+                    break;
+                case C3dParameterDataType.FLOAT32:
+                    switch (maxAnalogSample)
+                    {
+                        case >= 0:
+                            if (maxAnalogSample <= 4095)
+                            {
+                                analogBitsGuesstimate = 12;
+                            }
+                            //else if (maxAnalogSample <= 8191)
+                            //{
+                            //    analogBitsGuesstimate = 13;
+                            //}
+                            else if (maxAnalogSample <= 16383)
+                            {
+                                analogBitsGuesstimate = 14;
+                            }
+                            //else if (maxAnalogSample <= 32767)
+                            //{
+                            //    analogBitsGuesstimate = 15;
+                            //}
+                            else if (maxAnalogSample <= 65535)
+                            {
+                                analogBitsGuesstimate = 16;
+                            }
+                            break;
+
+                        case < 0:
+                            if (maxAnalogSample <= 2047)
+                            {
+                                analogBitsGuesstimate = 12;
+                            }
+                            //else if (maxAnalogSample <= 4095)
+                            //{
+                            //    analogBitsGuesstimate = 13;
+                            //}
+                            else if (maxAnalogSample <= 8191)
+                            {
+                                analogBitsGuesstimate = 14;
+                            }
+                            //else if (maxAnalogSample <= 16383)
+                            //{
+                            //    analogBitsGuesstimate = 15;
+                            //}
+                            else if (maxAnalogSample <= 32767)
+                            {
+                                analogBitsGuesstimate = 16;
+                            }
+                            break;
+                    }
+                    break;
+            }
+            return analogBitsGuesstimate;
+        }
+
+
         internal string[] GetXParameters(int used, string group, string parameter)
         {
             // For POINT: and ANALOG:

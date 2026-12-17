@@ -1,6 +1,7 @@
 ﻿using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
+using System.Numerics;
 
 namespace SHARP3D.Decoder
 {
@@ -11,7 +12,7 @@ namespace SHARP3D.Decoder
     /// This class contains utility methods to simplify common operations on C3D files,
     /// such as reading data frames, processing points and analogs, and validating data integrity.
     /// </remarks>
-    public static class DataDecoder
+    internal static class DataDecoder
     {
         /// <summary>
         /// Reads and parses C3D data from a file stream using the provided context.
@@ -26,7 +27,7 @@ namespace SHARP3D.Decoder
         /// <exception cref="NotSupportedException">
         /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
         /// </exception>
-        public static (List<List<C3dFilePoint>>, List<List<float[]>>) FromFileStream(
+        internal static (List<List<C3dFilePoint>>, List<List<long[]>>) FromFileStream(
             FileStream c3dStream,
             ProcessorType processor,
             C3dParameterDataType dataType,
@@ -43,14 +44,14 @@ namespace SHARP3D.Decoder
             c3dStream.Seek(pointerToDataSection, SeekOrigin.Begin);
 
             List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
-            List<List<float[]>> analogs = new List<List<float[]>>();
+            List<List<long[]>> analogs = new List<List<long[]>>();
             int maxAnalogSample = 0;
 
             for (int i = 0; i < framesNumber; i++)
             {
                 try
                 {
-                    (List<C3dFilePoint> PointFrame, List<float[]> AnalogFrame, int AnalogBit) frame;
+                    (List<C3dFilePoint> PointFrame, List<long[]> AnalogFrame) frame;
                     switch (dataType)
                     {
                         case C3dParameterDataType.INT16:
@@ -62,13 +63,10 @@ namespace SHARP3D.Decoder
                         default:
                             throw new NotSupportedException("The C3D file data is neither stored in a supported format: INT16 or FLOAT32.");
                     }
+                    // This is not good because we get [idChannel/Traj][value]
+                    // And we store it as [idFrame][idChannel/Traj][value]
                     points.Add(frame.Item1);
                     analogs.Add(frame.Item2);
-
-                    if (maxAnalogSample < Math.Abs(frame.Item3))
-                    {
-                        maxAnalogSample = frame.Item3;
-                    }
                 }
                 catch (EndOfStreamException e)
                 {
@@ -78,168 +76,45 @@ namespace SHARP3D.Decoder
                     break;
                 }
             }
-
-            
-            return (points, analogs, GuessAnalogBit(dataType, analogFormat, maxAnalogSample));
+            return (points, analogs);
         }
 
-        private static uint GuessAnalogBit(C3dParameterDataType dataType, AnalogFormatFlag analogFormat, int maxAnalogSample)
-        {
-            // Compute the guesstimate ANALOG:BITS value.
-            // This is not a foolproof solution, but it is as best as it will get.
-            //Unsigned Integers
-
-            //    12 - bit: 0 to 4,095
-            //    13 - bit: 0 to 8,191
-            //    14 - bit: 0 to 16,383
-            //    15 - bit: 0 to 32,767
-            //    16 - bit: 0 to 65,535
-
-            //Signed Integers(Two's Complement)
-
-            //    12 - bit: -2,048 to 2,047
-            //    13 - bit: -4,096 to 4,095
-            //    14 - bit: -8,192 to 8,191
-            //    15 - bit: -16,384 to 16,383
-            //    16 - bit: -32,768 to 32,767
-
-            // https://electronics.stackexchange.com/a/163236
-            // Due to this we skip the odd bit ADC, for the moment at least. Because 13 bits ADC get flags by our algorithm too often to be normal.
-            uint analogBitsGuesstimate = 12;
-            switch (dataType)
-            {
-                case C3dParameterDataType.INT16:
-                    switch (analogFormat)
-                    {
-                        case AnalogFormatFlag.UNSIGNED:
-                            if (maxAnalogSample <= 4095)
-                            {
-                                analogBitsGuesstimate = 12;
-                            }
-                            //else if (maxAnalogSample <= 8191)
-                            //{
-                            //    analogBitsGuesstimate = 13;
-                            //}
-                            else if (maxAnalogSample <= 16383)
-                            {
-                                analogBitsGuesstimate = 14;
-                            }
-                            //else if (maxAnalogSample <= 32767)
-                            //{
-                            //    analogBitsGuesstimate = 15;
-                            //}
-                            else if (maxAnalogSample <= 65535)
-                            {
-                                analogBitsGuesstimate = 16;
-                            }
-                            break;
-                        case AnalogFormatFlag.SIGNED:
-                            if (maxAnalogSample <= 2047)
-                            {
-                                analogBitsGuesstimate = 12;
-                            }
-                            //else if (maxAnalogSample <= 4095)
-                            //{
-                            //    analogBitsGuesstimate = 13;
-                            //}
-                            else if (maxAnalogSample <= 8191)
-                            {
-                                analogBitsGuesstimate = 14;
-                            }
-                            //else if (maxAnalogSample <= 16383)
-                            //{
-                            //    analogBitsGuesstimate = 15;
-                            //}
-                            else if (maxAnalogSample <= 32767)
-                            {
-                                analogBitsGuesstimate = 16;
-                            }
-                            break;
-                    }
-                    break;
-                case C3dParameterDataType.FLOAT32:
-                    switch (maxAnalogSample)
-                    {
-                        case >= 0:
-                            if (maxAnalogSample <= 4095)
-                            {
-                                analogBitsGuesstimate = 12;
-                            }
-                            //else if (maxAnalogSample <= 8191)
-                            //{
-                            //    analogBitsGuesstimate = 13;
-                            //}
-                            else if (maxAnalogSample <= 16383)
-                            {
-                                analogBitsGuesstimate = 14;
-                            }
-                            //else if (maxAnalogSample <= 32767)
-                            //{
-                            //    analogBitsGuesstimate = 15;
-                            //}
-                            else if (maxAnalogSample <= 65535)
-                            {
-                                analogBitsGuesstimate = 16;
-                            }
-                            break;
-
-                        case < 0:
-                            if (maxAnalogSample <= 2047)
-                            {
-                                analogBitsGuesstimate = 12;
-                            }
-                            //else if (maxAnalogSample <= 4095)
-                            //{
-                            //    analogBitsGuesstimate = 13;
-                            //}
-                            else if (maxAnalogSample <= 8191)
-                            {
-                                analogBitsGuesstimate = 14;
-                            }
-                            //else if (maxAnalogSample <= 16383)
-                            //{
-                            //    analogBitsGuesstimate = 15;
-                            //}
-                            else if (maxAnalogSample <= 32767)
-                            {
-                                analogBitsGuesstimate = 16;
-                            }
-                            break;
-                    }
-                    break;
-            }
-            return analogBitsGuesstimate;
-        }
-
+        
         /// <summary>
         /// Reads a data frame with INT16 data type.
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame and maximum value of the raw sample.</returns>
-        private static (C3dFileTrajectory[], float[][], int) ReadDataFrameInt16(C3dFileDataContext context) 
+        private static (List<C3dFilePoint>, List<long[]>) ReadDataFrameInt16(
+            FileStream c3dStream,
+            int usedTrajectory,
+            float pointScale,
+            int usedAnalog,
+            int markerPerFrame,
+            int analogFramePerFrame,
+            AnalogFormatFlag analogFormat,
+            ProcessorType processor
+            ) 
         {
-            
-            List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
-            List<float[]> analogs = new List<float[]>();
-            // This is used to compute ANALOG:BITS. 
-            // We need the maximum value of raw analog sample to "guesstimate" the bit resolution of the ADC used for acquistion.
-            int maxRawAnalogSample = 0;
+            List<C3dFilePoint> points = new List<C3dFilePoint>();
+            List<long[]> analogs = new List<long[]>();
 
             // Get POINTS
-            for (int i = 0; i < context.MarkersPerFrame; i++)
+            for (int i = 0; i < usedTrajectory; i++)
             {
                 List<float> pointValues = new List<float>();
                 for (int j=0; j < 3; j++)
                 { 
                     byte[] buffer = new byte[2];
-                    context.C3dStream.ReadExactly(buffer);
-                    pointValues.Add(C3dBytesConvertor.ToInt(buffer, context.Processor) * context.PointScaleFactor);
+                    c3dStream.ReadExactly(buffer);
+                    pointValues.Add(C3dBytesConvertor.ToInt(buffer, processor) * pointScale);
                 }
                 byte[] bufferCamSignRes = new byte[2];
-                context.C3dStream.ReadExactly(bufferCamSignRes);
+                c3dStream.ReadExactly(bufferCamSignRes);
 
-                short valueCamSignRes = (short) C3dBytesConvertor.ToInt(bufferCamSignRes, context.Processor);
+                short valueCamSignRes = (short) C3dBytesConvertor.ToInt(bufferCamSignRes, processor);
                 byte[] CamSignResBytesArray = BitConverter.GetBytes(valueCamSignRes);
+                
                 byte camAndSign;
                 int residualInt;
                 if (BitConverter.IsLittleEndian) 
@@ -252,21 +127,24 @@ namespace SHARP3D.Decoder
                     camAndSign = CamSignResBytesArray[0];
                     residualInt = CamSignResBytesArray[1];
                 }
-                    
-
-                bool[] cameraMask = GetCameraMask(camAndSign);
+                CameraMaskVector cameraMask = GetCameraMask(camAndSign);
 
                 // Cf C3d.Save()
                 // That way we only provide what is actually viable precision of the residual
                 // and don't induce any false sense of increased precision with the many decimal due to the multiplication by ScaleFactor.
                 // It also help "not corrupting" the residual data. As it still corrupt it on the first read, due to the limitation of precision imposed by SHARP3D 
-                int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(context.PointScaleFactor)));
+                int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(pointScale)));
                 //double result = Math.Round((double)trajectory.Residual[idFrame], decimalPlaces);
-                float averageResidual = (float)Math.Round(residualInt * context.PointScaleFactor, decimalPlaces);
+                float averageResidual = (float)Math.Round(residualInt * pointScale, decimalPlaces);
 
-                points.Add(new C3dFileTrajectory 
+                points.Add(new C3dFilePoint
                 {
-                    Point = pointValues.ToArray(),
+                    Coordinate = new Vector3 
+                    {
+                        X = pointValues[0],
+                        Y = pointValues[1],
+                        Z = pointValues[2],
+                    },
                     AverageResidual = averageResidual,
                     CameraMask = cameraMask,
                     Raw = IsRaw(camAndSign, residualInt),
@@ -274,45 +152,28 @@ namespace SHARP3D.Decoder
                 });
             }
             // Get Analogs
-            bool isThereNegativeValues = false;
-            for (int i = 0; i < context.AnalogSamplePerFrame; i++)
+            for (int i = 0; i < analogFramePerFrame; i++)
             {
-                float[] oneFullAnalogsSample = new float[context.AnalogChannels];
-                for (int j = 0; j < context.AnalogChannels; j++)
+                long[] oneFullAnalogsSample = new long[usedAnalog];
+                for (int j = 0; j < usedAnalog; j++)
                 {
                     byte[] buffer = new byte[2];
-                    context.C3dStream.ReadExactly(buffer);
+                    c3dStream.ReadExactly(buffer);
                     
-                    int rawAnalogSample;
                     // As per page 58 of the C3D User Guide
-                    switch (context.AnalogFormat)
+                    switch (analogFormat)
                     {
                         case AnalogFormatFlag.UNSIGNED:
-                            rawAnalogSample = C3dBytesConvertor.ToUInt(buffer, context.Processor);
+                            oneFullAnalogsSample[j] = C3dBytesConvertor.ToUInt(buffer, processor);
                             break;
                         default:
-                            rawAnalogSample = C3dBytesConvertor.ToInt(buffer, context.Processor);
+                            oneFullAnalogsSample[j] = C3dBytesConvertor.ToInt(buffer, processor);
                             break;
-                    }
-                    
-                    oneFullAnalogsSample[j] = (rawAnalogSample - context.AnalogOffset[j]) * context.AnalogChannelScaleFactor[j] * context.AnalogGeneralScaleFactor;
-                    // WARNING POSSIBLITY OF BUFFER OVERFLOW
-                    if (maxRawAnalogSample < Math.Abs(rawAnalogSample))
-                    {
-                        maxRawAnalogSample = rawAnalogSample;
-                    }
-                    if (rawAnalogSample < 0)
-                    {
-                        isThereNegativeValues = true;
                     }
                 }
                 analogs.Add(oneFullAnalogsSample);
             }
-            if (isThereNegativeValues)
-            {
-                maxRawAnalogSample = -maxRawAnalogSample;
-            }
-            return (points.ToArray(), analogs.ToArray(), maxRawAnalogSample);
+            return (points, analogs);
         }
 
         /// <summary>
@@ -331,21 +192,21 @@ namespace SHARP3D.Decoder
 
             // Get POINTS
 
-            for (int i = 0; i < context.MarkersPerFrame; i++)
+            for (int i = 0; i < usedTrajectory; i++)
             {
                 List<float> pointValues = new List<float>();
                 for (int j = 0; j < 3; j++)
                 {
                     byte[] buffer = new byte[4];
-                    context.C3dStream.ReadExactly(buffer);
-                    pointValues.Add(C3dBytesConvertor.ToFloat(buffer, context.Processor));
+                    c3dStream.ReadExactly(buffer);
+                    pointValues.Add(C3dBytesConvertor.ToFloat(buffer, processor));
                 }
                 byte[] floatCamSignResidualBuffer = new byte[4];
-                context.C3dStream.ReadExactly(floatCamSignResidualBuffer);
+                c3dStream.ReadExactly(floatCamSignResidualBuffer);
                 // TODO: Handle out of range value but that shouldn't happen
                 // According to page 51 of th C3D User Guide, you have to convert the float32 to a signed int16. 
                 // We therefore don't expect any value out of bond, but just in case we will put a warning
-                float floatCamSignResidual = C3dBytesConvertor.ToFloat(floatCamSignResidualBuffer, context.Processor);
+                float floatCamSignResidual = C3dBytesConvertor.ToFloat(floatCamSignResidualBuffer, processor);
                 
                 // TODO: Reactivate for publication. Too many files badly done which create way too much warnings.
                 // It seems that it is done on purpose though.
@@ -380,9 +241,9 @@ namespace SHARP3D.Decoder
                 // That way we only provide what is actually viable precision of the residual
                 // and don't induce any false sense of increased precision with the many decimal due to the multiplication by ScaleFactor.
                 // It also help "not corrupting" the residual data. As it still corrupt it on the first read, due to the limitation of precision imposed by SHARP3D 
-                int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(context.PointScaleFactor)));
+                int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(pointScale)));
                 //double result = Math.Round((double)trajectory.Residual[idFrame], decimalPlaces);
-                float averageResidual = (float)Math.Round(residualInt * context.PointScaleFactor, decimalPlaces);
+                float averageResidual = (float)Math.Round(residualInt * pointScale, decimalPlaces);
                 points.Add(new C3dFileTrajectory
                 {
                     Point = pointValues.ToArray(),
@@ -396,17 +257,17 @@ namespace SHARP3D.Decoder
             float rawAnalogSampleFloat;
             int rawAnalogSampleInt;
             bool isThereNegativeValues = false;
-            for (int i = 0; i < context.AnalogSamplePerFrame; i++)
+            for (int i = 0; i < analogFramePerFrame; i++)
             {
-                float[] oneFullAnalogsSample = new float[context.AnalogChannels];
-                for (int j = 0; j < context.AnalogChannels; j++)
+                float[] oneFullAnalogsSample = new float[usedAnalog];
+                for (int j = 0; j < usedAnalog; j++)
                 {
                     byte[] buffer = new byte[4];
-                    context.C3dStream.ReadExactly(buffer);
-                    rawAnalogSampleFloat = C3dBytesConvertor.ToFloat(buffer, context.Processor);
+                    c3dStream.ReadExactly(buffer);
+                    rawAnalogSampleFloat = C3dBytesConvertor.ToFloat(buffer, processor);
                     // I can't remember why I am doing this line below
                     rawAnalogSampleInt = (int)(rawAnalogSampleFloat > 0 ? Math.Ceiling(rawAnalogSampleFloat) : Math.Floor(rawAnalogSampleFloat));
-                    oneFullAnalogsSample[j] = (rawAnalogSampleFloat - context.AnalogOffset[j]) * context.AnalogChannelScaleFactor[j] * context.AnalogGeneralScaleFactor;
+                    oneFullAnalogsSample[j] = (rawAnalogSampleFloat - context.AnalogOffset[j]) * usedAnalogcaleFactor[j] * context.AnalogGeneralScaleFactor;
 
                     // WARNING POSSIBLITY OF BUFFER OVERFLOW
                     try
@@ -466,13 +327,13 @@ namespace SHARP3D.Decoder
             return signedCamSign < 0 ? false : true;
         }
 
-        private static bool[] GetCameraMask(byte camAndSign) 
+        private static CameraMaskVector GetCameraMask(byte camAndSign) 
         {
-            bool[] cameraMask = new bool[7];
+            CameraMaskVector cameraMask = new CameraMaskVector();
             for (int i = 0; i < 7; i++) // Loop through all 8 bits
             {
                 int mask = 1 << i; // Create a mask for the i-th bit
-                cameraMask[i] = (camAndSign & mask) != 0 ? true : false; // Check if the bit is set
+                cameraMask[i] = (camAndSign & mask) != 0; // Check if the bit is set
             }
             return cameraMask;
         }
