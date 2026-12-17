@@ -55,10 +55,26 @@ namespace SHARP3D.Decoder
                     switch (dataType)
                     {
                         case C3dParameterDataType.INT16:
-                            frame = ReadDataFrameInt16();
+                            frame = ReadDataFrameInt16(
+                                c3dStream,
+                                usedTrajectory,
+                                pointScale,
+                                usedAnalog,
+                                analogFramePerFrame,
+                                analogFormat,
+                                processor
+                                );
                             break;
                         case C3dParameterDataType.FLOAT32:
-                            frame = ReadDataFrameFloat32();
+                            frame = ReadDataFrameFloat32(
+                                c3dStream,
+                                usedTrajectory,
+                                pointScale,
+                                usedAnalog,
+                                analogFramePerFrame,
+                                analogFormat,
+                                processor
+                                );
                             break;
                         default:
                             throw new NotSupportedException("The C3D file data is neither stored in a supported format: INT16 or FLOAT32.");
@@ -90,7 +106,6 @@ namespace SHARP3D.Decoder
             int usedTrajectory,
             float pointScale,
             int usedAnalog,
-            int markerPerFrame,
             int analogFramePerFrame,
             AnalogFormatFlag analogFormat,
             ProcessorType processor
@@ -181,17 +196,21 @@ namespace SHARP3D.Decoder
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame.</returns>
-        private static (C3dFileTrajectory[], float[][], int) ReadDataFrameFloat32(C3dFileDataContext context) 
+        private static (List<C3dFilePoint>, List<long[]>) ReadDataFrameFloat32(
+            FileStream c3dStream,
+            int usedTrajectory,
+            float pointScale,
+            int usedAnalog,
+            int analogFramePerFrame,
+            AnalogFormatFlag analogFormat,
+            ProcessorType processor
+            ) 
         {
+
+            List<C3dFilePoint> points = new List<C3dFilePoint>();
+            List<long[]> analogs = new List<long[]>();
             
-            List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
-            List<float[]> analogs = new List<float[]>();
-            // This is used to compute ANALOG:BITS. 
-            // We need the maximum value of raw analog sample to "guesstimate" the bit resolution of the ADC used for acquistion.
-            int maxRawAnalogSample = 0;
-
             // Get POINTS
-
             for (int i = 0; i < usedTrajectory; i++)
             {
                 List<float> pointValues = new List<float>();
@@ -236,7 +255,7 @@ namespace SHARP3D.Decoder
                     residualInt = intCamSignResidual[1];
                 }
                 
-                bool[] cameraMask = GetCameraMask(camAndSign);
+                CameraMaskVector cameraMask = GetCameraMask(camAndSign);
                 // Cf C3d.Save()
                 // That way we only provide what is actually viable precision of the residual
                 // and don't induce any false sense of increased precision with the many decimal due to the multiplication by ScaleFactor.
@@ -244,9 +263,14 @@ namespace SHARP3D.Decoder
                 int decimalPlaces = Math.Max(0, -(int)Math.Ceiling(Math.Log10(pointScale)));
                 //double result = Math.Round((double)trajectory.Residual[idFrame], decimalPlaces);
                 float averageResidual = (float)Math.Round(residualInt * pointScale, decimalPlaces);
-                points.Add(new C3dFileTrajectory
+                points.Add(new C3dFilePoint
                 {
-                    Point = pointValues.ToArray(),
+                    Coordinate = new Vector3
+                    {
+                        X = pointValues[0],
+                        Y = pointValues[1],
+                        Z = pointValues[2],
+                    },
                     AverageResidual = averageResidual,
                     CameraMask = cameraMask,
                     Raw = IsRaw(camAndSign, residualInt),
@@ -256,7 +280,6 @@ namespace SHARP3D.Decoder
             // Get Analogs
             float rawAnalogSampleFloat;
             int rawAnalogSampleInt;
-            bool isThereNegativeValues = false;
             for (int i = 0; i < analogFramePerFrame; i++)
             {
                 float[] oneFullAnalogsSample = new float[usedAnalog];
