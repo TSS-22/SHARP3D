@@ -58,21 +58,49 @@ namespace SHARP3D
 
                 Parameters = ParameterDecoder.FromFileStream(fileStream, Info.ProcessorFile, Header.PointerToParameterSection, Header.PointerToDataSection);
 
-                uint recomputedBit = 0;
+                // Setup to bring the values needed to get the data
                 // Carefull sometimes there are no analogs.
-                (Points, Analogs, recomputedBit) = DataDecoder.FromFileStream(
+                int analogChannelNumber = Parameters.TryGetParameter("analog", "used")?.Data?.GetValue(0) as int? ?? 0;
+                int frameNumber = GetNumberOfFrame();
+                int analogFramePerFrame = ComputeAnalogframesPerFrame(
+                    Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 1.0f,
+                    Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
+                    );
+                AnalogFormatFlag analogFormatFlag = AnalogFormatFlag.SIGNED;
+                switch(Parameters.TryGetParameter("analog", "format")?.Data?.GetValue(0) as char? ?? (char)'U')
+                {
+                    case 'S':
+                        analogFormatFlag = AnalogFormatFlag.SIGNED;
+                        break;
+                    case 'U':
+                        analogFormatFlag = AnalogFormatFlag.UNSIGNED;
+                        break;
+                    default:
+                        analogFormatFlag = AnalogFormatFlag.UNKOWN;
+                        break;
+                }
+
+                (Points, Analogs) = DataDecoder.FromFileStream(
                         fileStream,
                         Info.ProcessorFile,
                         Info.DataTypeFile,
                         Header.PointerToDataSection,
-                        framesNumber: ,
-                        markersPerFrame: ,
-                        analogChannels: ,
-                        pointScale: ,
-                        ComputeAnalogframesPerFrame(),
-                        GetAnalogFormat()
+                        frameNumber,
+                        GetNumberMarkerPerFrame(
+                            frameNumber,
+                            analogChannelNumber,
+                            analogFramePerFrame,
+                            Header.MarkersPerFrame,
+                            Parameters.TryGetParameter("point", "used")?.Data?.GetValue(0) as int? ?? 0,
+                            Header.PointerToDataSection,
+                            fileStream.Length,
+                            Info.DataTypeFile
+                            ),
+                        analogChannelNumber,
+                        Header.ScaleFactor,
+                        analogFramePerFrame,
+                        analogFormatFlag
                     );
-                // TODO: deal with recomputed bit
             }
             finally
             {
@@ -118,90 +146,85 @@ namespace SHARP3D
             }
         }
 
-        // TODO: Clean that shit using the TryGetParameter and such from the new ParameterSection
-        internal int GetFrame() {
+        // As per https://tss-22.github.io/SHARP3D/c3d_docs/appendix/3d-frame-count/reading.html#sharp3d-heuristic
+        internal int GetNumberOfFrame() {
             // As per page 93 and 94 of the C3D User Guide
-            try
+            // LONG_FRAMES
+            int longFrameNumber = GetObjectToNumericValue(Parameters.TryGetParameter("point", "long_frames").Data?.GetValue(0));
+            if (longFrameNumber > 0)
             {
-                int frameNumber = GetObjectToNumericValue(GetParameter("point", "long_frames").Data?.GetValue(0));
-                if (frameNumber > 0)
-                {
-                    return frameNumber;
-                }
-                else
-                {
-                    throw new C3dBadFrameNumberFormatingException("");
-                }
-            }
-            catch (ParameterNotFoundException e)
-            {
-                // Do nothing and try the other parameters
-            }
-            catch (KeyNotFoundException e)
-            {
-                // Do nothing and try the other parameters
-            }
-            catch (C3dBadFrameNumberFormatingException e) 
-            { 
-            
+                return (int)longFrameNumber;
             }
 
+            // TRIAL
             // As per page 99,100 and 101 of the C3D User Guide.
-            try
+            C3dFileParameter? trialActualStartField = Parameters.TryGetParameter("trial", "actual_start_field");
+            C3dFileParameter? trialActualEndField = Parameters.TryGetParameter("trial", "actual_end_field");
+
+            if (
+                (trialActualEndField != null) &&
+                (trialActualStartField != null) &&
+                (trialActualEndField.Data != null) &&
+                (trialActualStartField.Data != null)
+                )
             {
-                C3dFileParameter trialActualStartField = GetParameter("trial", "actual_start_field");
-                C3dFileParameter trialActualEndField = GetParameter("trial", "actual_end_field");
-                int firstFrame = -1;
-                int lastFrame = -1;
-
-                int frameCount;
-                try
+                // For the mighty sample 34 from Xsens motion capture system
+                object? start0 = null;
+                object? start1 = null;
+                if (trialActualStartField.Data.Rank == 1)
                 {
-                    firstFrame = GetObjectToNumericValue(trialActualStartField.Data.GetValue(0)) + GetObjectToNumericValue(trialActualStartField.Data.GetValue(1)) * 65535;
-                }
-                catch(ArgumentException ex)
-                {
-                    // To make Sample34 work
-                    firstFrame = GetObjectToNumericValue(trialActualStartField.Data.GetValue(0,0)) + GetObjectToNumericValue(trialActualStartField.Data.GetValue(0,1)) * 65535;
-                }
-
-                try
-                {
-                    lastFrame = GetObjectToNumericValue(trialActualEndField.Data.GetValue(0)) + GetObjectToNumericValue(trialActualEndField.Data.GetValue(1)) * 65535;
-                }
-                catch(ArgumentException ex)
-                {
-                    // To make Sample34 work
-                    lastFrame = GetObjectToNumericValue(trialActualEndField.Data.GetValue(0,0)) + GetObjectToNumericValue(trialActualEndField.Data.GetValue(0,1)) * 65535;
-                }
-
-                if ((firstFrame <0) || (lastFrame < 0))
-                {
-                    throw new C3dBadFrameNumberFormatingException("TRIAL group badly formatted");
-                }
-                // Some files have some values in BADC. Oh my fucking god.
-                if (lastFrame - firstFrame + 1 > 0)
-                {
-                    return lastFrame - firstFrame + 1;
+                    start0 = trialActualStartField.Data.GetValue(0);
+                    start1 = trialActualStartField.Data.GetValue(1);
                 }
                 else
                 {
-                    throw new C3dBadFrameNumberFormatingException("");
+                    start0 = trialActualStartField.Data.GetValue(0,0);
+                    start1 = trialActualStartField.Data.GetValue(0,1);
+                }
+                object? end0 = null;
+                object? end1 = null;
+                if (trialActualEndField.Data.Rank == 1)
+                {
+                    end0 = trialActualEndField.Data.GetValue(0);
+                    end1 = trialActualEndField.Data.GetValue(1);
+                }
+                else 
+                {
+                    end0 = trialActualEndField.Data.GetValue(0,0);
+                    end1 = trialActualEndField.Data.GetValue(0,1);
                 }
                     
-            }
-            catch (ParameterNotFoundException e)
-            {
-                // Do nothing and try the other parameters
-            }
-            catch (KeyNotFoundException e)
-            { 
-                // Do nothing and try the other parameters
-            }
-            catch (C3dBadFrameNumberFormatingException) { }
+                if (end0 is not null && end1 is not null && start0 is not null && start1 is not null)
+                {
+                    (int, int) trialEndValue = (Convert.ToInt32(end0), Convert.ToInt32(end1));
+                    (int, int) trialStartValue = (Convert.ToInt32(start0), Convert.ToInt32(start1));
+                    
+                    int firstFrame = -1;
+                    int lastFrame = -1;
 
+                    firstFrame = trialStartValue.Item1 + trialStartValue.Item2 * 65535;
+                    lastFrame = trialEndValue.Item1 + trialEndValue.Item2 * 65535;
+
+                    if ((firstFrame < 0) || (lastFrame < 0))
+                    {
+                        throw new C3dBadFrameNumberFormatingException("TRIAL group badly formatted");
+                    }
+                    // Some files have some values in BADC. Oh my fucking god.
+                    if (lastFrame - firstFrame + 1 > 0)
+                    {
+                        return lastFrame - firstFrame + 1;
+                    }
+                }
+            }
+
+            // FRAMES
             // As per page 66 of the C3D User Guide
-            return GetObjectToNumericValue(GetParameter("point", "frames").Data?.GetValue(0));
+            int frameNumber = (int)(
+                Parameters.TryGetParameter("point", "frames").Data?.GetValue(0) as int? ?? 
+                throw new C3dBadFormatingException("Impossible to find valid frame number. See https://tss-22.github.io/SHARP3D/c3d_docs/appendix/3d-frame-count/reading.html#sharp3d-heuristic for more details on our detection algorithm.")
+                );
+
+            return frameNumber;
         }
 
         /// <summary>
@@ -230,7 +253,7 @@ namespace SHARP3D
         /// <exception cref="C3dBadFormatingException">
         /// Thrown if no value of POINT:USED is valid for the amount of frame in the file.
         /// </exception>
-        internal int GetRightAmountMarkerPerFrame(
+        internal int GetNumberMarkerPerFrame(
             int frameNumber,
             int analogChannels,
             int analogSamplePerFrame,

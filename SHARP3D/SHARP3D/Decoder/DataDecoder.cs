@@ -1,8 +1,6 @@
 ﻿using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
-using System.ComponentModel.DataAnnotations;
-
 
 namespace SHARP3D.Decoder
 {
@@ -28,7 +26,7 @@ namespace SHARP3D.Decoder
         /// <exception cref="NotSupportedException">
         /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
         /// </exception>
-        public static (List<List<C3dFilePoint>>, List<List<float[]>>, uint) FromFileStream(
+        public static (List<List<C3dFilePoint>>, List<List<float[]>>) FromFileStream(
             FileStream c3dStream,
             ProcessorType processor,
             C3dParameterDataType dataType,
@@ -218,7 +216,7 @@ namespace SHARP3D.Decoder
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame and maximum value of the raw sample.</returns>
-        internal static (C3dFileTrajectory[], float[][], int) ReadDataFrameInt16(C3dFileDataContext context) 
+        private static (C3dFileTrajectory[], float[][], int) ReadDataFrameInt16(C3dFileDataContext context) 
         {
             
             List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
@@ -322,7 +320,7 @@ namespace SHARP3D.Decoder
         /// </summary>
         /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
         /// <returns>A tuple containing arrays of points and analogs for the frame.</returns>
-        internal static (C3dFileTrajectory[], float[][], int) ReadDataFrameFloat32(C3dFileDataContext context) 
+        private static (C3dFileTrajectory[], float[][], int) ReadDataFrameFloat32(C3dFileDataContext context) 
         {
             
             List<C3dFileTrajectory> points = new List<C3dFileTrajectory>();
@@ -450,7 +448,7 @@ namespace SHARP3D.Decoder
         /// <param name="camAndSign">The camera and sign byte.</param>
         /// <param name="residual">The residual value.</param>
         /// <returns>True if the point is raw; otherwise, false.</returns>
-        internal static bool IsRaw(byte camAndSign, int residual)
+        private static bool IsRaw(byte camAndSign, int residual)
         {
             if (camAndSign == 0b00000001 || residual == 0)
             {
@@ -462,13 +460,13 @@ namespace SHARP3D.Decoder
             }
         }
 
-        internal static bool IsValid(byte camSign)
+        private static bool IsValid(byte camSign)
         {
             sbyte signedCamSign = (sbyte)camSign;
             return signedCamSign < 0 ? false : true;
         }
 
-        internal static bool[] GetCameraMask(byte camAndSign) 
+        private static bool[] GetCameraMask(byte camAndSign) 
         {
             bool[] cameraMask = new bool[7];
             for (int i = 0; i < 7; i++) // Loop through all 8 bits

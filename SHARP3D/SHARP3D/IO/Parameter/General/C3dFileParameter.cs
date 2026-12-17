@@ -223,7 +223,7 @@ namespace SHARP3D.IO.Parameter.General
         /// <param name="left">The first <see cref="C3dFileParameter"/> instance to compare.</param>
         /// <param name="right">The second <see cref="C3dFileParameter"/> instance to compare.</param>
         /// <returns><c>true</c> if <paramref name="left"/> and <paramref name="right"/> are equal; otherwise, <c>false</c>.</returns>
-        public static bool operator ==(C3dFileParameter left, C3dFileParameter right)
+        public static bool operator ==(C3dFileParameter? left, C3dFileParameter? right)
         {
             return left.Equals(right);
         }
@@ -234,7 +234,7 @@ namespace SHARP3D.IO.Parameter.General
         /// <param name="left">The first <see cref="C3dFileParameter"/> instance to compare.</param>
         /// <param name="right">The second <see cref="C3dFileParameter"/> instance to compare.</param>
         /// <returns><c>true</c> if <paramref name="left"/> and <paramref name="right"/> are not equal; otherwise, <c>false</c>.</returns>
-        public static bool operator !=(C3dFileParameter left, C3dFileParameter right)
+        public static bool operator !=(C3dFileParameter? left, C3dFileParameter? right)
         {
             return !left.Equals(right);
         }
