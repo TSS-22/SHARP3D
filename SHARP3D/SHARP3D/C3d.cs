@@ -1,4 +1,4 @@
-﻿using SHARP3D.IO.Header;
+﻿using SHARP3D.Model;
 using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Parsing;
@@ -12,26 +12,24 @@ namespace SHARP3D
         public string? FilePath = null;
 
         public float Rate = 0; // Mocap acquisition frequency
-        public int Frames = 0;
-        public int MaximumInterpolationGap = 0;
-        public int AnalogFramePerFrame = 0;
+        public int Frames = 0; // Number of point frames, as the analog is dependent on it even if there are no 3d data
+        public int MaximumInterpolationGap = 0; // it is in the spec, so we keep it.
+        public int AnalogFramePerFrame = 0; // How many analog frame per data frame
 
-        public C3dFileHeaderEvent[] HeaderEvents = new C3dFileHeaderEvent[] { };
+        public C3dEventSection Events = new C3dEventSection();
 
         public C3dParameterSection Parameters = new C3dParameterSection();
         
-        public List<C3dTrajectory> Points = new List<C3dTrajectory>();
-        public List<C3dAnalogChannel> AnalogChannels = new List<C3dAnalogChannel>();
-        public List<C3dForceplate> Forceplates = new List<C3dForceplate>();
+        public C3dDataSection Data = new C3dDataSection();
 
         public C3d() { }
 
         public C3d(string filePath)
         {
-            C3dFile c3dFile = C3dFile(filePath);
-            FilePath = c3dFile.FilePath;
+            C3dFile c3dFile = new C3dFile(filePath);
+            FilePath = c3dFile.Info.FilePath;
 
-            HeaderEvents = c3dFile.Header.Events;
+            Events.HeaderEvents = c3dFile.Header.Events;
 
             Rate = c3dFile.Point.Rate;
             Frames = c3dFile.Point.Frames;
@@ -65,20 +63,7 @@ namespace SHARP3D
             Parameters.DeleteUneededParametersFromFiles();
         }
 
-        private static void DeleteForceplatesInAnalog()
-        {
-            // FORCE_PLATFORM clean up
-            List<int> channelsToDelete = new List<int>();
-            foreach (int[] channels in forcePlateChannels)
-            {
-                foreach (int channel in channels)
-                {
-                    channelsToDelete.Add(channel);
-                }
-            }
-            DeleteAnalogChannels(channelsToDelete.ToArray());
-        }
-
+        
         public void ChangeGeneralScale(float generalScale)
         {
             foreach (C3dAnalogChannel channel in Data.Analogs)
@@ -228,6 +213,7 @@ namespace SHARP3D
             Points = newPoints.ToArray();
         }
 
+        // TODO
         public void Save(string filePath, string fileName, FileFrameFormat fileFrameFormat = FileFrameFormat.C3D_STANDARD)
         {
             var fs = new FileStream(

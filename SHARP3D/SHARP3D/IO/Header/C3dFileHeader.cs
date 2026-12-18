@@ -1,4 +1,5 @@
 ﻿using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Structure;
 
 namespace SHARP3D.IO.Header
 {
@@ -129,7 +130,7 @@ namespace SHARP3D.IO.Header
         ///</para>
         /// Array of defined events in the C3D file. The events contain information such as event time, display flag, and event label.
         ///</summary>
-        public List<C3dFileHeaderEvent> Events;
+        public List<C3dHeaderEvent> Events;
 
 
         public bool Equals(C3dFileHeader other)

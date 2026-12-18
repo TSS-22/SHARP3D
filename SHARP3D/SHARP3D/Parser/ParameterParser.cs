@@ -1,15 +1,47 @@
 ﻿using SHARP3D.Decoder;
 using SHARP3D.Exceptions;
 using SHARP3D.IO.Parameter.Required;
+using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System.Text;
+using System.Text.RegularExpressions;
 
 
 namespace SHARP3D.Parser
 {
     internal class ParameterParser
     {
+        internal void DeleteUneededParametersFromFiles()
+        {
+            List<C3dParameterGroup> newGroups = new List<C3dParameterGroup>();
+            for (int idGroup = 0; idGroup < Groups.Count; idGroup++)
+            {
+                string[] regexParametersList = new string[] { };
+                if (Sharp3dConstants.RegexParameterToDiscardFromC3dFileToC3d.TryGetValue(Groups[idGroup].Name, out regexParametersList))
+                {
+                    List<C3dParameter> newParameters = new List<C3dParameter>();
+                    for (int idParameter = 0; idParameter < Groups[idGroup].Parameters.Count; idParameter++)
+                    {
+                        bool toKeep = true;
+                        foreach (string regexParameter in regexParametersList)
+                        {
+                            if (Regex.IsMatch(Groups[idGroup].Parameters[idParameter].Name, regexParameter))
+                            {
+                                toKeep = false;
+                                break;
+                            }
+                        }
+                        if (toKeep)
+                        {
+                            newParameters.Add(Groups[idGroup].Parameters[idParameter]);
+                        }
+                    }
+                    Groups[idGroup].Parameters = newParameters;
+                }
+            }
+        }
+
         internal int[] GetAnalogOffset(int analogUsed)
         {
             // Some software have the analog offset set as a float.

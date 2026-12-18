@@ -2,6 +2,7 @@
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.Test.ToolKit;
 using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Structure;
 
 namespace SHARP3D.Test.Tests
 {
@@ -179,17 +180,17 @@ namespace SHARP3D.Test.Tests
         {
             C3dFileHeader header1 = new C3dFileHeader
             {
-                Events = new C3dFileHeaderEvent[]
+                Events = new C3dHeaderEvent[]
                 {
-                    new C3dFileHeaderEvent()
+                    new C3dHeaderEvent()
                 }
             };
 
             C3dFileHeader header2 = new C3dFileHeader
             {
-                Events = new C3dFileHeaderEvent[]
+                Events = new C3dHeaderEvent[]
                 {
-                    new C3dFileHeaderEvent
+                    new C3dHeaderEvent
                     {
                         EventTime = 10f
                     }

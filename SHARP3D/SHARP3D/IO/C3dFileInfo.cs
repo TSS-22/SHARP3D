@@ -1,6 +1,6 @@
 ﻿using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.Utils.Structure
+namespace SHARP3D.IO
 {
     public class C3dFileInfo
     {

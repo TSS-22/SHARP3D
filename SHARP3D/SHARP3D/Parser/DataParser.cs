@@ -1,4 +1,5 @@
-﻿using SHARP3D.IO.Data;
+﻿using SHARP3D.IO;
+using SHARP3D.IO.Data;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Data;
 using SHARP3D.Utils.Logic;
@@ -9,6 +10,20 @@ namespace SHARP3D.Parsing
 {
     internal static class DataParser
     {
+        private static void DeleteForceplatesInAnalog()
+        {
+            // FORCE_PLATFORM clean up
+            List<int> channelsToDelete = new List<int>();
+            foreach (int[] channels in forcePlateChannels)
+            {
+                foreach (int channel in channels)
+                {
+                    channelsToDelete.Add(channel);
+                }
+            }
+            DeleteAnalogChannels(channelsToDelete.ToArray());
+        }
+
         internal static List<C3dAnalogChannel> GetAnalogs(
             List<float[][]> fileAnalogData,
             C3dFileRequiredAnalog requiredParameters

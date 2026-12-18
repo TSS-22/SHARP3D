@@ -1,6 +1,7 @@
 ﻿using SHARP3D.IO.Header;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using SHARP3D.Utils.Structure;
 using System.IO;
 
 
@@ -50,16 +51,16 @@ namespace SHARP3D.Decoder
         }
 
         /// <summary>
-        /// Parses a byte array into an array of <see cref="C3dFileHeaderEvent"/> instances.
+        /// Parses a byte array into an array of <see cref="C3dHeaderEvent"/> instances.
         /// </summary>
         /// <param name="binaries">The byte array to parse.</param>
         /// <param name="definedEventsNb">The number of events defined in the byte array.</param>
         /// <param name="supported4CharLabels">Indicates whether the C3D file supports 4-character event labels.</param>
         /// <param name="processorFile">The <see cref="ProcessorType"/> used to interpret the byte order of the binary data.</param>
-        /// <returns>An array of <see cref="C3dFileHeaderEvent"/> instances populated with the parsed data.</returns>
-        private static List<C3dFileHeaderEvent> EventsFromBinaries(byte[] binaries, int definedEventsNb, bool supported4CharLabels, ProcessorType processorFile)
+        /// <returns>An array of <see cref="C3dHeaderEvent"/> instances populated with the parsed data.</returns>
+        private static List<C3dHeaderEvent> EventsFromBinaries(byte[] binaries, int definedEventsNb, bool supported4CharLabels, ProcessorType processorFile)
         {
-            List<C3dFileHeaderEvent> events = new List<C3dFileHeaderEvent>();
+            List<C3dHeaderEvent> events = new List<C3dHeaderEvent>();
             for (int i = 0; i < definedEventsNb; i++)
             {
                 events.Add(
@@ -76,15 +77,15 @@ namespace SHARP3D.Decoder
         }
 
         /// <summary>
-        /// Parses a byte array into a single <see cref="C3dFileHeaderEvent"/> instance.
+        /// Parses a byte array into a single <see cref="C3dHeaderEvent"/> instance.
         /// </summary>
         /// <param name="binEventTime">The byte array representing the event time.</param>
         /// <param name="binHeaderEventFlag">The byte array representing the event display flag.</param>
         /// <param name="binEventLabel">The byte array representing the event label.</param>
         /// <param name="supported4CharLabels">Indicates whether the C3D file supports 4-character event labels.</param>
         /// <param name="processorFile">The <see cref="ProcessorType"/> used to interpret the byte order of the binary data.</param>
-        /// <returns>A <see cref="C3dFileHeaderEvent"/> instance populated with the parsed data.</returns>
-        private static C3dFileHeaderEvent EventFromBinaries(
+        /// <returns>A <see cref="C3dHeaderEvent"/> instance populated with the parsed data.</returns>
+        private static C3dHeaderEvent EventFromBinaries(
             byte[] binEventTime,
             byte[] binHeaderEventFlag,
             byte[] binEventLabel,
@@ -92,7 +93,7 @@ namespace SHARP3D.Decoder
             ProcessorType processorFile
             )
         {
-            C3dFileHeaderEvent headerEvent = new C3dFileHeaderEvent();
+            C3dHeaderEvent headerEvent = new C3dHeaderEvent();
             headerEvent.EventTime = C3dBytesConvertor.ToFloat(binEventTime, processorFile);
             headerEvent.DisplayFlag = HeaderEventFlagHelper.FromByte(binHeaderEventFlag[0]);
             // Assuming the label is a fixed length string of 16 bytes
