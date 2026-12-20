@@ -30,93 +30,83 @@ namespace SHARP3D.Parsing
             List<C3dAnalogChannel> c3dAnalogChannels = new List<C3dAnalogChannel>();
             if (fileAnalogData.Count() != 0)
             {
-                for (int idChannel = 0; idChannel < fileAnalogData[0][0].Count(); idChannel++)
+                for (int idChannel = 0; idChannel < fileAnalogData[0].Count(); idChannel++)
                 {
                     // Data
-                    List<float> dataToAdd = new List<float>();
-                    for (int idFrame = 0; idFrame < fileAnalogData.Count(); idFrame++)
+                    // We use the first channel frame count and the first frame from the first channel sample count to have a consistent numbering,
+                    // as is expected by the C3D format. This allow for detection of badly formated data.
+                    // Indeed if the total number of sample is wrong, then it will throw an error and we will be warned.
+                    // It is punitive but we think it is safer this way, and enforce correct C3D implementation.
+                    List<long> data = new List<long>();
+                    for (int idFrame = 0; idFrame < fileAnalogData[0].Count(); idFrame++)
                     {
-                        for (int idSample = 0; idSample < fileAnalogData[0].Count(); idSample++)
+                        for (int idSample = 0; idSample < fileAnalogData[0][0].Count(); idSample++)
                         {
-                            dataToAdd.Add(fileAnalogData[idFrame][idSample][idChannel]);
+                            data.Add(fileAnalogData[idChannel][idFrame][idSample]);
                         }
                     }
                     // Parameters
-                    float scaleToAdd = 1;
-                    string descriptionToAdd = $"No description provided for channel {idChannel}.";
-                    string labelToAdd = $"Channel {idChannel}";
-                    int offsetToAdd = 0;
-                    string unitToAdd = "NA";
-                    if (requiredParameters != null)
+                    float scale = 1;
+                    string description = $"No description provided for channel {idChannel}.";
+                    string label = $"Channel {idChannel}";
+                    int offset = 0;
+                    string unit = "NA";
+                    
+                    // Scale
+                    if(idChannel < requiredParameters.ChannelScale.Length)
+                    {   
+                        scale = requiredParameters.ChannelScale[idChannel];
+                    }
+                    
+                    // Description
+                    if (
+                        idChannel < requiredParameters.Descriptions.Length &&
+                        !string.IsNullOrEmpty(requiredParameters.Descriptions[idChannel]) &&
+                        !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idChannel])
+                        )
                     {
-                        // Scale
-                        try
-                        {
-                            scaleToAdd = requiredParameters.ChannelScale[idChannel];
-                        }
-                        catch (IndexOutOfRangeException) { }
+                        description = requiredParameters.Descriptions[idChannel];
+                    }
+                    
+                    // Label
+                    if (
+                        idChannel < requiredParameters.Labels.Length &&
+                        !string.IsNullOrEmpty(requiredParameters.Labels[idChannel]) &&
+                        !string.IsNullOrWhiteSpace(requiredParameters.Labels[idChannel])
+                        )
+                    {
+                        label = requiredParameters.Labels[idChannel];
+                    }
 
-                        // Description
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(requiredParameters.Descriptions[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idChannel])
-                                )
-                            {
-                                descriptionToAdd = requiredParameters.Descriptions[idChannel];
-                            }
-                        }
-                        catch (IndexOutOfRangeException) { }
+                    // Offset
+                    if(idChannel < requiredParameters.Offset.Length)
+                    {
+                        offset = requiredParameters.Offset[idChannel];
+                    }
 
-                        // Label
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(requiredParameters.Labels[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(requiredParameters.Labels[idChannel])
-                                )
-                            {
-                                labelToAdd = requiredParameters.Labels[idChannel];
-                            }
-
-                        }
-                        catch (IndexOutOfRangeException) { }
-
-                        // Offset
-                        try
-                        {
-                            offsetToAdd = requiredParameters.Offset[idChannel];
-                        }
-                        catch (IndexOutOfRangeException) { }
-
-                        // Unit
-                        try
-                        {
-                            if (
-                                !string.IsNullOrEmpty(requiredParameters.Units[idChannel]) &&
-                                !string.IsNullOrWhiteSpace(requiredParameters.Units[idChannel])
-                                )
-                            {
-                                unitToAdd = requiredParameters.Units[idChannel];
-                            }
-
-                        }
-                        catch (IndexOutOfRangeException) { }
+                    // Unit
+                    if (
+                        idChannel < requiredParameters.Units.Length &&
+                        !string.IsNullOrEmpty(requiredParameters.Units[idChannel]) &&
+                        !string.IsNullOrWhiteSpace(requiredParameters.Units[idChannel])
+                        )
+                    {
+                        unit = requiredParameters.Units[idChannel];
                     }
 
                     c3dAnalogChannels.Add(
-                        new C3dAnalogChannel(
-                            requiredParameters != null ? requiredParameters.Bits : 12,
-                            labelToAdd,
-                            descriptionToAdd,
-                            unitToAdd,
-                            requiredParameters != null ? requiredParameters.Rate : fileAnalogData[0].Count() * fileAnalogData[1].Count(),
-                            requiredParameters.GeneralScale,
-                            scaleToAdd,
-                            offsetToAdd,
-                            dataToAdd
-                        ));
+                        new C3dAnalogChannel
+                        {
+                            Bits = requiredParameters.Bits,
+                            Label = label,
+                            Description = description,
+                            Units = unit,
+                            Rate = requiredParameters.Rate,
+                            GeneralScale = requiredParameters.GeneralScale,
+                            Scale = scale,
+                            Offset = offset,
+                            Data = data
+                        });
                 }
             }
             return c3dAnalogChannels;

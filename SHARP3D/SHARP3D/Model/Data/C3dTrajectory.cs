@@ -34,63 +34,65 @@ namespace SHARP3D.Model.Data
     /// </remarks>
     public class C3dTrajectory
     {
-            /// <summary>
-            /// The <c>POINT:LABELS</c> entry of this trajectory: the marker
-            /// name as declared in the file (e.g. "LASI", "RHEE").
-            /// </summary>
-            public string Label = "Unkown";
+        /// <summary>
+        /// The <c>POINT:LABELS</c> entry of this trajectory: the marker
+        /// name as declared in the file (e.g. "LASI", "RHEE").
+        /// </summary>
+        public string Label = "Unkown";
 
-            /// <summary>
-            /// The <c>POINT:DESCRIPTIONS</c> entry of this trajectory, or a
-            /// placeholder text when the file provides none.
-            /// </summary>
-            public string Description = "No description provided for trajectory.";
+        /// <summary>
+        /// The <c>POINT:DESCRIPTIONS</c> entry of this trajectory, or a
+        /// placeholder text when the file provides none.
+        /// </summary>
+        public string Description = "No description provided for trajectory.";
 
-            /// <summary>
-            /// The physical unit of the XYZ coordinates, from the
-            /// <c>POINT:UNITS</c> parameter. C3D files conventionally use
-            /// millimetres, hence the default value.
-            /// </summary>
-            public string Units = "mm";
+        /// <summary>
+        /// The physical unit of the XYZ coordinates, from the
+        /// <c>POINT:UNITS</c> parameter. C3D files conventionally use
+        /// millimetres, hence the default value.
+        /// </summary>
+        public string Units = "mm";
 
-            /// <summary>
-            /// The per-frame samples of this trajectory.
-            /// </summary>
-            /// <remarks>
-            /// Index <c>i</c> corresponds to frame <c>i</c> of the capture:
-            /// <list type="bullet">
-            /// <item>A <see langword="null"/> entry marks an invalid sample
-            /// (marker occluded / measurement not valid for that frame).</item>
-            /// <item>An empty list means the file contains no point data
-            /// whatsoever, as opposed to a trajectory whose samples are all
-            /// invalid.</item>
-            /// </list>
-            /// </remarks>
-            public List<C3dPoint?> Data = new List<C3dPoint?>(); // Non valid -> null values No point data -> empty
+        /// <summary>
+        /// The per-frame samples of this trajectory.
+        /// </summary>
+        /// <remarks>
+        /// Index <c>i</c> corresponds to frame <c>i</c> of the capture:
+        /// <list type="bullet">
+        /// <item>A <see langword="null"/> entry marks an invalid sample
+        /// (marker occluded / measurement not valid for that frame).</item>
+        /// <item>An empty list means the file contains no point data
+        /// whatsoever, as opposed to a trajectory whose samples are all
+        /// invalid.</item>
+        /// </list>
+        /// </remarks>
+        public List<C3dPoint?> Data = new List<C3dPoint?>(); // Non valid -> null values No point data -> empty
 
-            /// <summary>
-            /// Converts the XYZ coordinates and residuals of every valid sample
-            /// to a new unit by multiplying them by
-            /// <paramref name="factor"/>, and updates <see cref="Units"/>.
-            /// Invalid (<see langword="null"/>) samples are left untouched.
-            /// </summary>
-            /// <remarks>
-            /// <para>
-            /// For a valid conversion from unit <c>u</c> to unit <c>u'</c>, the
-            /// caller must supply the corresponding multiplicative factor
-            /// (e.g. factor = 10.0 to convert millimetres to centimetres).
-            /// </para>
-            /// <para>
-            /// The per-sample camera visibility flags are copied unchanged:
-            /// they describe which capture cameras saw the marker, a piece of
-            /// information that has no dependence on the coordinate unit.
-            /// The residual is converted like the coordinates because it is
-            /// expressed in the same physical unit.
-            /// </para>
-            /// </remarks>
-            /// <param name="newUnit">The new unit label to store in <see cref="Units"/> (e.g. "cm", "m").</param>
-            /// <param name="factor">Multiplier converting the current unit to <paramref name="newUnit"/>.</param>
-            internal void ChangePointUnit(string newUnit, float factor)
+        public C3dTrajectory() { }
+
+        /// <summary>
+        /// Converts the XYZ coordinates and residuals of every valid sample
+        /// to a new unit by multiplying them by
+        /// <paramref name="factor"/>, and updates <see cref="Units"/>.
+        /// Invalid (<see langword="null"/>) samples are left untouched.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// For a valid conversion from unit <c>u</c> to unit <c>u'</c>, the
+        /// caller must supply the corresponding multiplicative factor
+        /// (e.g. factor = 10.0 to convert millimetres to centimetres).
+        /// </para>
+        /// <para>
+        /// The per-sample camera visibility flags are copied unchanged:
+        /// they describe which capture cameras saw the marker, a piece of
+        /// information that has no dependence on the coordinate unit.
+        /// The residual is converted like the coordinates because it is
+        /// expressed in the same physical unit.
+        /// </para>
+        /// </remarks>
+        /// <param name="newUnit">The new unit label to store in <see cref="Units"/> (e.g. "cm", "m").</param>
+        /// <param name="factor">Multiplier converting the current unit to <paramref name="newUnit"/>.</param>
+        internal void ChangePointUnit(string newUnit, float factor)
             {
             for (int i = 0; i < Data.Count; i++)
             {

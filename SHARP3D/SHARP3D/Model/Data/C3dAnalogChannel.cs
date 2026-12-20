@@ -76,48 +76,7 @@
         /// </summary>
         public List<long> Data = new List<long>();
 
-
-        /// <summary>
-        /// Initializes a new analog channel from the values read in the
-        /// C3D ANALOG section. The channel starts in the scaled state:
-        /// <paramref name="unscaledData"/> is expected to hold raw samples.
-        /// </summary>
-        /// <param name="bits">ADC resolution in bits (see <see cref="Bits"/>).</param>
-        /// <param name="label">Channel label from ANALOG:LABEL (see <see cref="Label"/>).</param>
-        /// <param name="description">Channel description from ANALOG:DESCRIPTION (see <see cref="Description"/>).</param>
-        /// <param name="units">Physical unit from ANALOG:UNITS (see <see cref="Units"/>).</param>
-        /// <param name="rate">Sampling rate in Hz (see <see cref="Rate"/>).</param>
-        /// <param name="generalScale">Group-level GENERAL:SCALE factor (see <see cref="GeneralScale"/>).</param>
-        /// <param name="scale">Per-channel SCALE factor (see <see cref="Scale"/>).</param>
-        /// <param name="offset">Per-channel OFFSET baseline (see <see cref="Offset"/>).</param>
-        /// <param name="unscaledData">Raw sample series, used to initialize <see cref="Data"/>.</param>
-        public C3dAnalogChannel(
-            int bits,
-            string label,
-            string description,
-            string units,
-            float rate,
-            float generalScale,
-            float scale,
-            int offset,
-            List<long> unscaledData
-            )
-        {
-            Bits = bits;
-
-            Label = label;
-            Description = description;
-            Units = units;
-
-            Rate = rate;
-            GeneralScale = generalScale;
-            Scale = scale;
-            
-            Offset = offset;
-            
-            Data = unscaledData;
-        }
-
+        public C3dAnalogChannel() { }
 
         /// <summary>
         /// Converts a single raw sample to a physical value using the C3D
