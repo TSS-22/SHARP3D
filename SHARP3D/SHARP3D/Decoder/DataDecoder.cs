@@ -6,28 +6,10 @@ using System.Numerics;
 
 namespace SHARP3D.Decoder
 {
-    /// <summary>
-    /// Provides helper methods for reading, parsing, and processing C3D file data.
-    /// </summary>
-    /// <remarks>
-    /// This class contains utility methods to simplify common operations on C3D files,
-    /// such as reading data frames, processing points and analogs, and validating data integrity.
-    /// </remarks>
+
     internal static class DataDecoder
     {
-        /// <summary>
-        /// Reads and parses C3D data from a file stream using the provided context.
-        /// </summary>
-        /// <param name="context">The <see cref="C3dFileDataContext"/> containing file stream and metadata.</param>
-        /// <returns>A <see cref="C3dFileData"/> object containing parsed points and analogs. And an int containing the ANALOG:BITS guesstimate.</returns>
-        /// <exception cref="EndOfStreamException">
-        /// Many of the file given by the C3D organization as example to test any C3D app present too little data for the amount of frame advertised in regards to their parameters value. 
-        /// Due to the fact that they still showcase valid data till the cutoff, we decided to provide our library with a non punitive approach: this function will read frames from a C3D file till it either reach the number of frame advertised (best case, and what should be the norm) or reach the end of the stream (worst case).
-        /// That said we do not approve of the practice of cutting off mid-frames.
-        /// </exception>
-        /// <exception cref="NotSupportedException">
-        /// Thrown if the data type is not supported (neither INT16 nor FLOAT32).
-        /// </exception>
+
         internal static (List<List<C3dFilePoint>>, List<List<long[]>>) FromFileStream(
             FileStream c3dStream,
             ProcessorType processor,
@@ -44,9 +26,9 @@ namespace SHARP3D.Decoder
             // TODO: Add the check for AnalogSamplePerFrame, total number of analog sample must be a mutliple of this. In the way the c3d file is done there is a better way to check for that I think
             // At the moment it is working good. Maybe it can help with some of the file that can't be recovered at the moment. This is not a priority
             c3dStream.Seek(pointerToDataSection, SeekOrigin.Begin);
-
-            List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
-            List<List<long[]>> analogs = new List<List<long[]>>();
+            
+            List<List<C3dFilePoint>> points = new List<C3dFilePoint>[usedTrajectory].ToList();
+            List<List<long[]>> analogs = new List<long[]>[usedAnalog].ToList();
             int maxAnalogSample = 0;
             if(
                 dataType == C3dParameterDataType.INT16 ||
@@ -70,8 +52,14 @@ namespace SHARP3D.Decoder
                                     dataType
                                     );
                   
-                        // This is not good because we get [idChannel/Traj][value]
-                        // And we store it as [idFrame][idChannel/Traj][value]
+                        for(int idTraj = 0; idTraj < usedTrajectory; idTraj++)
+                        {
+                            points[idTraj].Add(frame.PointFrame[idTraj]);
+                        }
+                        for(int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
+                        {
+                            analogs[idAnalog].Add(frame.AnalogFrame[idAnalog]);
+                        }
                         points.Add(frame.Item1);
                         analogs.Add(frame.Item2);
                     }

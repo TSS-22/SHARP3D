@@ -1,8 +1,6 @@
 ﻿using SHARP3D.IO;
-using SHARP3D.IO.Data;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Data;
-using SHARP3D.Utils.Logic;
 using SHARP3D.Utils.Structure;
 using System.Numerics;
 
@@ -25,7 +23,7 @@ namespace SHARP3D.Parsing
         }
 
         internal static List<C3dAnalogChannel> GetAnalogs(
-            List<float[][]> fileAnalogData,
+            List<List<long[]>> fileAnalogData,
             C3dFileRequiredAnalog requiredParameters
             )
         {
@@ -125,7 +123,7 @@ namespace SHARP3D.Parsing
         }
 
         internal static List<C3dForceplate> GetForceplates(
-            C3dAnalogChannel[] analogData,
+            List<C3dAnalogChannel> analogData,
             C3dFileRequiredForceplate requiredParameters
             )
         {
@@ -169,14 +167,12 @@ namespace SHARP3D.Parsing
             // Check if we actually have point data (for example, not a pure analog file)
             if (filePointData.Count() != 0)
             {
-                
-                // The file is indexed [Frames][Traj]
+                // The C3dFile is indexed [Frames][Traj]
                 for (int idTraj = 0; idTraj < filePointData[0].Count; idTraj++)
                 {
                     List<C3dPoint?> points = new List<C3dPoint?>();
-
                     // Data
-                    // We use the frame count of an actual fram
+                    // We use the frame count of an actual frame
                     for (int idFrame = 0; idFrame < requiredParameters.Frames; idFrame++)
                     {
                         Vector3 tempCoordinate = new Vector3();
@@ -184,37 +180,37 @@ namespace SHARP3D.Parsing
                         CameraMaskVector tempCameraMask = new CameraMaskVector();
 
                         // If Point is null there is no point in going further
-                        if (filePointData[idFrame][idTraj].Valid)
+                        if (filePointData[idTraj][idFrame].Valid)
                         {
                             // Point
-                            tempCoordinate.X = filePointData[idFrame][idTraj].Coordinate.X;
-                            tempCoordinate.Y = filePointData[idFrame][idTraj].Coordinate.Y;
-                            tempCoordinate.Z = filePointData[idFrame][idTraj].Coordinate.Z;
+                            tempCoordinate.X = filePointData[idTraj][idFrame].Coordinate.X;
+                            tempCoordinate.Y = filePointData[idTraj][idFrame].Coordinate.Y;
+                            tempCoordinate.Z = filePointData[idTraj][idFrame].Coordinate.Z;
 
                             // Residual
                             // If Not Raw or Not Valid put null residual
                             // It limit the possibilities for fuck up
                             if (
-                                filePointData[idFrame][idTraj].Raw == false
-                                || filePointData[idFrame][idTraj].Valid == false)
+                                filePointData[idTraj][idFrame].Raw == false
+                                || filePointData[idTraj][idFrame].Valid == false)
                             {
                                 tempResidual = null;
                             }
                             else
                             {
-                                tempResidual = filePointData[idFrame][idTraj].AverageResidual;
+                                tempResidual = filePointData[idTraj][idFrame].AverageResidual;
                             }
 
                             //Camera Mask
                             tempCameraMask = new CameraMaskVector
                             {
-                                Camera1 = filePointData[idFrame][idTraj].CameraMask.Camera1,
-                                Camera2 = filePointData[idFrame][idTraj].CameraMask.Camera2,
-                                Camera3 = filePointData[idFrame][idTraj].CameraMask.Camera3,
-                                Camera4 = filePointData[idFrame][idTraj].CameraMask.Camera4,
-                                Camera5 = filePointData[idFrame][idTraj].CameraMask.Camera5,
-                                Camera6 = filePointData[idFrame][idTraj].CameraMask.Camera6,
-                                Camera7 = filePointData[idFrame][idTraj].CameraMask.Camera7
+                                Camera1 = filePointData[idTraj][idFrame].CameraMask.Camera1,
+                                Camera2 = filePointData[idTraj][idFrame].CameraMask.Camera2,
+                                Camera3 = filePointData[idTraj][idFrame].CameraMask.Camera3,
+                                Camera4 = filePointData[idTraj][idFrame].CameraMask.Camera4,
+                                Camera5 = filePointData[idTraj][idFrame].CameraMask.Camera5,
+                                Camera6 = filePointData[idTraj][idFrame].CameraMask.Camera6,
+                                Camera7 = filePointData[idTraj][idFrame].CameraMask.Camera7
                             };
                             points.Add(new C3dPoint
                             {
@@ -233,34 +229,27 @@ namespace SHARP3D.Parsing
                     string labelToAdd = $"Trajectory {idTraj}";
                     string descriptionToAdd = $"No description provided for trajectory {idTraj}.";
                     string unitToAdd = requiredParameters.Units;
-                    
-                    // Label
-                    try
-                    {
-                        if (
-                            !string.IsNullOrEmpty(requiredParameters.Labels[idTraj]) &&
-                            !string.IsNullOrWhiteSpace(requiredParameters.Labels[idTraj])
-                            )
-                        {
-                            labelToAdd = requiredParameters.Labels[idTraj];
-                        }
 
+                    // Label
+                    if (
+                        idTraj < requiredParameters.Labels.Length &&
+                        !string.IsNullOrWhiteSpace(requiredParameters.Labels[idTraj]) &&
+                        !string.IsNullOrEmpty(requiredParameters.Descriptions[idTraj])
+
+                        )
+                    {
+                        labelToAdd = requiredParameters.Labels[idTraj];
                     }
-                    catch (IndexOutOfRangeException) { }
 
                     // Description
-                    try
+                    if (
+                        idTraj < requiredParameters.Descriptions.Length &&
+                        !string.IsNullOrEmpty(requiredParameters.Descriptions[idTraj]) &&
+                        !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idTraj])
+                        )
                     {
-                        if (
-                            !string.IsNullOrEmpty(requiredParameters.Descriptions[idTraj]) &&
-                            !string.IsNullOrWhiteSpace(requiredParameters.Descriptions[idTraj])
-                            )
-                        {
-                            descriptionToAdd = requiredParameters.Descriptions[idTraj];
-                        }
+                        descriptionToAdd = requiredParameters.Descriptions[idTraj];
                     }
-                    catch (IndexOutOfRangeException) { }
-
                     c3DPoints.Add(
                         new C3dTrajectory
                         {
@@ -270,6 +259,7 @@ namespace SHARP3D.Parsing
                             Data = points
                         });
                 }
+                    
             }
             return c3DPoints;
         }

@@ -4,15 +4,17 @@ using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using System.Drawing;
 using System.Text;
 using System.Text.RegularExpressions;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 
 namespace SHARP3D.Parser
 {
-    internal class ParameterParser
+    internal static class ParameterParser
     {
-        internal void DeleteUneededParametersFromFiles()
+        internal static void DeleteUneededParametersFromFiles()
         {
             List<C3dParameterGroup> newGroups = new List<C3dParameterGroup>();
             for (int idGroup = 0; idGroup < Groups.Count; idGroup++)
@@ -42,7 +44,7 @@ namespace SHARP3D.Parser
             }
         }
 
-        internal int[] GetAnalogOffset(int analogUsed)
+        internal static int[] GetAnalogOffset(int analogUsed)
         {
             // Some software have the analog offset set as a float.
             //int analogOffset = 0;
@@ -218,7 +220,7 @@ namespace SHARP3D.Parser
             return analogChannelScale;
         }
 
-        internal string[] GetXParameters(int used, string group, string parameter)
+        internal static string[] GetXParameters(int used, string group, string parameter)
         {
             // For POINT: and ANALOG:
             // LABELS, DESCRIPTIONS and UNITS
@@ -313,7 +315,7 @@ namespace SHARP3D.Parser
         }
 
 
-        internal C3dFileRequiredForceplate GetRequiredParameterForceplate()
+        internal static C3dFileRequiredForceplate GetRequiredParameterForceplate(C3dFile c3dFile)
         {
             C3dFileRequiredForceplate fileForceplate = new C3dFileRequiredForceplate();
 
@@ -544,7 +546,8 @@ namespace SHARP3D.Parser
 
             return fileForceplate;
         }
-        internal C3dFileRequiredAnalog GetRequiredParameterAnalog()
+
+        internal static C3dFileRequiredAnalog GetRequiredParameterAnalog(C3dFile c3dFile)
         {
             C3dFileRequiredAnalog fileAnalog = new C3dFileRequiredAnalog();
 
@@ -581,47 +584,28 @@ namespace SHARP3D.Parser
             return fileAnalog;
         }
 
-        internal C3dFileRequiredPoint GetRequiredParameterPoint(int analogUsed, float analogRate)
+        internal static C3dFileRequiredPoint GetRequiredParameterPoint(C3dFile c3dFile)
         {
+            // No need for Scale factor has it is unecessary for C3d and will be recomputed when saving
             C3dFileRequiredPoint filePoint = new C3dFileRequiredPoint();
 
-            filePoint.Frames = GetFrame();
-            filePoint.Rate = GetParameter("point", "rate").Data?.GetValue(0) as float? ?? 0f;
-            filePoint.Scale = Header.ScaleFactor;
-
-            // See GetRightAmountMarkerPerFrame. Simple answer: some people fucked up and now we have to go through hoops to make it work reliably.
-            int markersPerFrame = GetParameter("point", "used").Data?.GetValue(0) as int? ?? 0;
-            filePoint.Used = GetRightAmountMarkerPerFrame(
-                filePoint.Frames,
-                analogUsed,
-                GetAnalogframesPerFrame(filePoint.Rate, analogRate),
-                    Header.MarkersPerFrame,
-                    markersPerFrame,
-                    Header.PointerToDataSection,
-                    Info.FileLength,
-                    Info.DataTypeFile
-                    );
+            filePoint.Rate = c3dFile.Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 0f;
+            filePoint.Used = c3dFile.Points.Count;
             filePoint.Labels = GetXParameters(filePoint.Used, "point", "labels");
             filePoint.Descriptions = GetXParameters(filePoint.Used, "point", "descriptions");
-            try
+            filePoint.Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
+
+            char[]? tempUnits = c3dFile.Parameters.TryGetParameter("point", "units")?.Data as char[];
+            if (tempUnits == null)
             {
-                char[]? tempUnits = GetParameter("point", "units").Data as char[];
-                if (tempUnits == null)
-                {
-                    throw new ParameterNotFoundException("POINT:UNITS is not populated.");
-                }
-                else
-                {
-                    filePoint.Units = new string(tempUnits).Trim().TrimEnd('\0');
-                }
-            }
-            catch (ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine($"WARNING: {ex.Message}. Defaulting to default C3D Point units: 'mm'");
                 filePoint.Units = "mm";
+                Console.Error.Write("WARNING: POINT:UNITS is not populated. Defaulting to default C3D Point units: 'mm'");
             }
-
-
+            else
+            {
+                filePoint.Units = new string(tempUnits).Trim().TrimEnd('\0');
+            }
+            
             return filePoint;
         }
     }

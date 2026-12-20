@@ -1,9 +1,9 @@
 ﻿using SHARP3D.Decoder;
 using SHARP3D.Exceptions;
+using SHARP3D.IO;
 using SHARP3D.IO.Header;
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.Utils.Enum;
-using SHARP3D.Utils.Structure;
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("SHARP3D.Test")]
@@ -125,7 +125,7 @@ namespace SHARP3D
         /// If this ratio is not an integer, the function will try to recover this value from the word 10 of the header, according to the page 27 of the <see href="https://www.c3d.org/docs/C3D_User_Guide.pdf">C3D User guide</see>, as the C3D file format requires this ratio to be an integer.
         /// We started using the division of the analog rate and the point rate due to the descriptions in the Data section of the guide and because some files don't have an actual valid value in WORD 10 of the C3D headers, but some badly formatted files require the use of WORD 10 of the C3D headers.
         /// </remarks>
-        public int ComputeAnalogframesPerFrame(float pointRate, float analogRate)
+        internal int ComputeAnalogframesPerFrame(float pointRate, float analogRate)
         {
             float analogSamplePerFrame;
             if (analogRate > pointRate) 

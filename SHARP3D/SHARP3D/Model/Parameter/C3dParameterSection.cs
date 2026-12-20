@@ -14,10 +14,10 @@ namespace SHARP3D.Model.Parameter
             Groups = parameterGroups;
         }
 
-        public C3dParameterSection(List<C3dFileParameterGroup> fileGroups)
+        public C3dParameterSection(C3dFileParameterSection fileParameter)
         {
             List<C3dParameterGroup> groups = new List<C3dParameterGroup>();
-            foreach (C3dFileParameterGroup fileGroup in fileGroups)
+            foreach (C3dFileParameterGroup fileGroup in fileParameter.Groups)
             {
                 groups.Add(new C3dParameterGroup(fileGroup));
             }

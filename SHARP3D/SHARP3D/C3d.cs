@@ -1,6 +1,8 @@
-﻿using SHARP3D.Model;
+﻿using SHARP3D.IO.Parameter.Required;
+using SHARP3D.Model;
 using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
+using SHARP3D.Parser;
 using SHARP3D.Parsing;
 using SHARP3D.Utils.Enum;
 
@@ -31,36 +33,52 @@ namespace SHARP3D
 
             Events.HeaderEvents = c3dFile.Header.Events;
 
-            Rate = c3dFile.Point.Rate;
-            Frames = c3dFile.Point.Frames;
+            C3dFileRequiredPoint requiredParameterPoint = ParameterParser.GetRequiredParameterPoint(c3dFile);
+            C3dFileRequiredAnalog requiredParameterAnalog = ParameterParser.GetRequiredParameterAnalog(c3dFile);
+            C3dFileRequiredForceplate requiredParameterForceplate = ParameterParser.GetRequiredParameterForceplate(c3dFile);
+
+            Rate = requiredParameterPoint.Rate;
+            Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
             MaximumInterpolationGap = c3dFile.Header.MaxFrameIntepolationGap;
-            AnalogFramePerFrame = c3dFile.Analog.AnalogframePerFrame;
+            AnalogFramePerFrame = c3dFile.ComputeAnalogframesPerFrame(
+                Rate,
+                Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
+                );
 
 
             Parameters = new C3dParameterSection(c3dFile.Parameters);
 
             // Points
-            if (c3dFile.Data.Points.Count != 0)
+            if (c3dFile.Points.Count != 0)
             {
-                Points = DataParser.GetTrajectories(c3dFile.Data.Points, c3dFile.Point);
+                Data.Points = DataParser.GetTrajectories(
+                    c3dFile.Points,
+                    requiredParameterPoint
+                    );
             }
 
             // Analogs
-            if (c3dFile.Data.Analogs.Count != 0)
+            if (c3dFile.Analogs.Count != 0)
             {
-                Analogs = DataParser.GetAnalogs(c3dFile.Data.Analogs, c3dFile.Analog);
+                Data.Analogs = DataParser.GetAnalogs(
+                    c3dFile.Analogs,
+                    requiredParameterAnalog
+                    );
             }
 
             // Forceplate
-            if (c3dFile.Forceplate.Used > 0 && Analogs.Count != 0)
+            if (requiredParameterForceplate.Used > 0 && Data.Analogs.Count != 0)
             {
-                Forceplates = DataParser.GetForceplates(Analogs, c3dFile.Forceplate);
+                Data.Forceplates = DataParser.GetForceplates(
+                    Data.Analogs, 
+                    requiredParameterForceplate
+                    );
             }
 
 
             DataParser.CleanForceplateInAnalog(c3dFile.Forceplate.Channel);
 
-            Parameters.DeleteUneededParametersFromFiles();
+            ParameterParser.DeleteUneededParametersFromFiles();
         }
 
         

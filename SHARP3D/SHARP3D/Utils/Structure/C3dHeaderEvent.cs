@@ -1,12 +1,12 @@
 ﻿using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.IO.Header
+namespace SHARP3D.Utils.Structure
 {
     // TODO: Implement methods to curate the eventLabel. Don't know where to put it.
     /// <summary>
     /// Represents an event in a C3D file header, including its time, display flag, and label.
     /// </summary>
-    public class C3dFileHeaderEvent : IEquatable<C3dFileHeaderEvent>
+    public class C3dHeaderEvent : IEquatable<C3dHeaderEvent>
     {
         /// <summary>
         /// The time at which the event occurs.
@@ -22,11 +22,11 @@ namespace SHARP3D.IO.Header
         public string EventLabel;
 
         /// <summary>
-        /// Determines whether the current <see cref="C3dFileHeaderEvent"/> instance is equal to another <see cref="C3dFileHeaderEvent"/> instance.
+        /// Determines whether the current <see cref="C3dHeaderEvent"/> instance is equal to another <see cref="C3dHeaderEvent"/> instance.
         /// </summary>
-        /// <param name="other">The <see cref="C3dFileHeaderEvent"/> instance to compare with the current instance.</param>
+        /// <param name="other">The <see cref="C3dHeaderEvent"/> instance to compare with the current instance.</param>
         /// <returns>True if the current instance is equal to the <paramref name="other"/> parameter; otherwise, false.</returns>
-        public bool Equals(C3dFileHeaderEvent other)
+        public bool Equals(C3dHeaderEvent other)
         {
             return EventTime == other.EventTime &&
                    DisplayFlag == other.DisplayFlag &&
@@ -34,17 +34,17 @@ namespace SHARP3D.IO.Header
         }
 
         /// <summary>
-        /// Determines whether the current <see cref="C3dFileHeaderEvent"/> instance is equal to a specified object.
+        /// Determines whether the current <see cref="C3dHeaderEvent"/> instance is equal to a specified object.
         /// </summary>
         /// <param name="obj">The object to compare with the current instance.</param>
         /// <returns>True if the current instance is equal to the <paramref name="obj"/> parameter; otherwise, false.</returns>
         public override bool Equals(object obj)
         {
-            return obj is C3dFileHeaderEvent other && Equals(other);
+            return obj is C3dHeaderEvent other && Equals(other);
         }
 
         /// <summary>
-        /// Returns the hash code for the current <see cref="C3dFileHeaderEvent"/> instance.
+        /// Returns the hash code for the current <see cref="C3dHeaderEvent"/> instance.
         /// </summary>
         /// <returns>A 32-bit signed integer hash code.</returns>
         public override int GetHashCode()
@@ -60,23 +60,23 @@ namespace SHARP3D.IO.Header
         }
 
         /// <summary>
-        /// Determines whether two specified <see cref="C3dFileHeaderEvent"/> instances are equal.
+        /// Determines whether two specified <see cref="C3dHeaderEvent"/> instances are equal.
         /// </summary>
-        /// <param name="left">The first <see cref="C3dFileHeaderEvent"/> instance to compare.</param>
-        /// <param name="right">The second <see cref="C3dFileHeaderEvent"/> instance to compare.</param>
+        /// <param name="left">The first <see cref="C3dHeaderEvent"/> instance to compare.</param>
+        /// <param name="right">The second <see cref="C3dHeaderEvent"/> instance to compare.</param>
         /// <returns>True if <paramref name="left"/> and <paramref name="right"/> are equal; otherwise, false.</returns>
-        public static bool operator ==(C3dFileHeaderEvent left, C3dFileHeaderEvent right)
+        public static bool operator ==(C3dHeaderEvent left, C3dHeaderEvent right)
         {
             return left.Equals(right);
         }
 
         /// <summary>
-        /// Determines whether two specified <see cref="C3dFileHeaderEvent"/> instances are not equal.
+        /// Determines whether two specified <see cref="C3dHeaderEvent"/> instances are not equal.
         /// </summary>
-        /// <param name="left">The first <see cref="C3dFileHeaderEvent"/> instance to compare.</param>
-        /// <param name="right">The second <see cref="C3dFileHeaderEvent"/> instance to compare.</param>
+        /// <param name="left">The first <see cref="C3dHeaderEvent"/> instance to compare.</param>
+        /// <param name="right">The second <see cref="C3dHeaderEvent"/> instance to compare.</param>
         /// <returns>True if <paramref name="left"/> and <paramref name="right"/> are not equal; otherwise, false.</returns>
-        public static bool operator !=(C3dFileHeaderEvent left, C3dFileHeaderEvent right)
+        public static bool operator !=(C3dHeaderEvent left, C3dHeaderEvent right)
         {
             return !left.Equals(right);
         }
