@@ -84,6 +84,14 @@ namespace SHARP3D.Utils.Abstractions
                 throw new ArgumentException($"Parameter '{groupName}:{parameterName}' not found.");
         }
 
+        internal void DeleteManagedParameter(string groupName, string parameterName)
+        {
+            var group = TryGetGroup(groupName);
+            if (group != null) {
+                bool success = !group.TryDeleteManagedParameter(parameterName);
+            }
+        }
+
         // ---------- Display/tree helpers ----------
 
         public string DisplayTreeListParameters()

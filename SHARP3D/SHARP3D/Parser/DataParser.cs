@@ -1,10 +1,8 @@
 ﻿using SHARP3D.IO;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Data;
-using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Structure;
 using System.Numerics;
-using System.Threading.Channels;
 
 namespace SHARP3D.Parsing
 {
@@ -12,7 +10,7 @@ namespace SHARP3D.Parsing
     {
         internal static List<C3dAnalogChannel> GetAnalogs(
             List<List<long[]>> fileAnalogData,
-            C3dFileRequiredAnalog requiredParameters
+            C3dRequiredAnalog requiredParameters
             )
         {
             List<C3dAnalogChannel> c3dAnalogChannels = new List<C3dAnalogChannel>();
@@ -102,7 +100,7 @@ namespace SHARP3D.Parsing
 
         internal static (List<C3dForceplate> Forceplates, List<int> ChannelsToDelete) GetForceplates(
             List<C3dAnalogChannel> analogData,
-            C3dFileRequiredForceplate requiredParameters
+            C3dRequiredForceplate requiredParameters
             )
         {
             List<C3dForceplate> c3dForceplates = new List<C3dForceplate>();
@@ -142,7 +140,7 @@ namespace SHARP3D.Parsing
 
         internal static List<C3dTrajectory> GetTrajectories(
             List<List<C3dFilePoint>> filePointData,
-            C3dFileRequiredPoint requiredParameters
+            C3dRequiredPoint requiredParameters
             )
         {
             List<C3dTrajectory> c3DPoints = new List<C3dTrajectory>();

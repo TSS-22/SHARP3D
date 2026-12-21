@@ -4,45 +4,14 @@ using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
-using System.Drawing;
 using System.Text;
 using System.Text.RegularExpressions;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 
 namespace SHARP3D.Parser
 {
     internal static class ParameterParser
     {
-        internal static void DeleteUneededParametersFromFiles()
-        {
-            List<C3dParameterGroup> newGroups = new List<C3dParameterGroup>();
-            for (int idGroup = 0; idGroup < Groups.Count; idGroup++)
-            {
-                string[] regexParametersList = new string[] { };
-                if (Sharp3dConstants.RegexParameterToDiscardFromC3dFileToC3d.TryGetValue(Groups[idGroup].Name, out regexParametersList))
-                {
-                    List<C3dParameter> newParameters = new List<C3dParameter>();
-                    for (int idParameter = 0; idParameter < Groups[idGroup].Parameters.Count; idParameter++)
-                    {
-                        bool toKeep = true;
-                        foreach (string regexParameter in regexParametersList)
-                        {
-                            if (Regex.IsMatch(Groups[idGroup].Parameters[idParameter].Name, regexParameter))
-                            {
-                                toKeep = false;
-                                break;
-                            }
-                        }
-                        if (toKeep)
-                        {
-                            newParameters.Add(Groups[idGroup].Parameters[idParameter]);
-                        }
-                    }
-                    Groups[idGroup].Parameters = newParameters;
-                }
-            }
-        }
 
         internal static int[] GetAnalogOffset(int analogUsed)
         {
@@ -315,9 +284,9 @@ namespace SHARP3D.Parser
         }
 
 
-        internal static C3dFileRequiredForceplate GetRequiredParameterForceplate(C3dFile c3dFile)
+        internal static C3dRequiredForceplate GetRequiredParameterForceplate(C3dFile c3dFile)
         {
-            C3dFileRequiredForceplate fileForceplate = new C3dFileRequiredForceplate();
+            C3dRequiredForceplate fileForceplate = new C3dRequiredForceplate();
 
             // FORCE_PLATFORM:USED - DONE
             int forceplateUsed = 0;
@@ -547,9 +516,9 @@ namespace SHARP3D.Parser
             return fileForceplate;
         }
 
-        internal static C3dFileRequiredAnalog GetRequiredParameterAnalog(C3dFile c3dFile)
+        internal static C3dRequiredAnalog GetRequiredParameterAnalog(C3dFile c3dFile)
         {
-            C3dFileRequiredAnalog fileAnalog = new C3dFileRequiredAnalog();
+            C3dRequiredAnalog fileAnalog = new C3dRequiredAnalog();
 
             try
             {
@@ -584,10 +553,10 @@ namespace SHARP3D.Parser
             return fileAnalog;
         }
 
-        internal static C3dFileRequiredPoint GetRequiredParameterPoint(C3dFile c3dFile)
+        internal static C3dRequiredPoint GetRequiredParameterPoint(C3dFile c3dFile)
         {
             // No need for Scale factor has it is unecessary for C3d and will be recomputed when saving
-            C3dFileRequiredPoint filePoint = new C3dFileRequiredPoint();
+            C3dRequiredPoint filePoint = new C3dRequiredPoint();
 
             filePoint.Rate = c3dFile.Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 0f;
             filePoint.Used = c3dFile.Points.Count;

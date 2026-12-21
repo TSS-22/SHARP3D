@@ -5,6 +5,8 @@ using SHARP3D.Model.Parameter;
 using SHARP3D.Parser;
 using SHARP3D.Parsing;
 using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Logic;
+using System.Text.RegularExpressions;
 
 
 namespace SHARP3D
@@ -33,9 +35,9 @@ namespace SHARP3D
 
             Events.HeaderEvents = c3dFile.Header.Events;
 
-            C3dFileRequiredPoint requiredParameterPoint = ParameterParser.GetRequiredParameterPoint(c3dFile);
-            C3dFileRequiredAnalog requiredParameterAnalog = ParameterParser.GetRequiredParameterAnalog(c3dFile);
-            C3dFileRequiredForceplate requiredParameterForceplate = ParameterParser.GetRequiredParameterForceplate(c3dFile);
+            C3dRequiredPoint requiredParameterPoint = ParameterParser.GetRequiredParameterPoint(c3dFile);
+            C3dRequiredAnalog requiredParameterAnalog = ParameterParser.GetRequiredParameterAnalog(c3dFile);
+            C3dRequiredForceplate requiredParameterForceplate = ParameterParser.GetRequiredParameterForceplate(c3dFile);
 
             Rate = requiredParameterPoint.Rate;
             Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
@@ -77,15 +79,32 @@ namespace SHARP3D
                 DeleteAnalogChannels(channelsToDelete);
             }
 
-            ParameterParser.DeleteUneededParametersFromFiles();
+            // Delete duplicate parameter of managed parameters
+            foreach (string groupName in Sharp3dConstants.RegexParameterToDiscardFromC3dFileToC3d.Keys) // Groups
+            {
+                C3dParameterGroup? group = Parameters.TryGetGroup(groupName);
+                if(group is not null)
+                {
+                    foreach (C3dParameter parameter in group.Parameters)
+                    {
+                        foreach (string parameterRegex in Sharp3dConstants.RegexParameterToDiscardFromC3dFileToC3d[groupName]) // Parameters
+                        {
+                            if (Regex.IsMatch(parameter.Name, parameterRegex))
+                            {
+                                Parameters.DeleteManagedParameter(group.Name, parameter.Name);
+                            }    
+                        }
+                    }
+                }
+            }
         }
 
 
-        public void ChangeGeneralScale(float generalScale)
+        public void ChangeAnalogGeneralScale(float generalScale)
         {
             foreach (C3dAnalogChannel channel in Data.Analogs)
             {
-                for (int i = 0; i < channel.Data.Length; i++)
+                for (int i = 0; i < channel.Data.Count; i++)
                 {
                     channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
                 }

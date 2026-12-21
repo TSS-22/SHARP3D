@@ -1,6 +1,6 @@
 ﻿namespace SHARP3D.IO.Parameter.Required
 {
-    public class C3dFileRequiredPoint
+    public class C3dRequiredPoint
     {
         public string[] Descriptions = new string[] { };
         public int Frames = 0;

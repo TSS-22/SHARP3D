@@ -1,5 +1,6 @@
 ﻿using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace SHARP3D.Utils.Abstractions
 {
@@ -26,6 +27,11 @@ namespace SHARP3D.Utils.Abstractions
         public bool TryDeleteParameter(string name)
         {
             AssertNotReserved(name);
+            return Parameters.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) > 0;
+        }
+
+        internal bool TryDeleteManagedParameter(string name)
+        {
             return Parameters.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) > 0;
         }
 
