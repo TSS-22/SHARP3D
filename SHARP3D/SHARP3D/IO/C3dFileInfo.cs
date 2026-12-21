@@ -23,5 +23,7 @@ namespace SHARP3D.IO
         /// Gets or sets the data type used in the C3D file.
         /// </summary>
         public C3dParameterDataType DataTypeFile { get; set; }
+
+        public AnalogFormatFlag AnalogFormat { get; set; }
     }
 }

@@ -40,12 +40,9 @@ namespace SHARP3D
             C3dRequiredForceplate requiredParameterForceplate = ParameterParser.GetRequiredParameterForceplate(c3dFile);
 
             Rate = requiredParameterPoint.Rate;
-            Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
+            Frames = requiredParameterPoint.Frames;
             MaximumInterpolationGap = c3dFile.Header.MaxFrameIntepolationGap;
-            AnalogFramePerFrame = c3dFile.ComputeAnalogframesPerFrame(
-                Rate,
-                Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
-                );
+            AnalogFramePerFrame = requiredParameterAnalog.AnalogframePerFrame;
 
 
             Parameters = new C3dParameterSection(c3dFile.Parameters);

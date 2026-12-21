@@ -1,5 +1,6 @@
 ﻿using SHARP3D.Decoder;
 using SHARP3D.Exceptions;
+using SHARP3D.IO.Parameter.General;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
@@ -13,25 +14,33 @@ namespace SHARP3D.Parser
     internal static class ParameterParser
     {
 
-        internal static int[] GetAnalogOffset(int analogUsed)
+        internal static int[] GetAnalogOffset(C3dFile c3dFile)
         {
             // Some software have the analog offset set as a float.
-            //int analogOffset = 0;
-            int[] analogOffset = new int[analogUsed];
-            try
-            {
-                analogOffset = GetParameter("analog", "offset").Data?
-                    .OfType<object>()
-                    .Select(obj => Convert.ToInt32(obj))
-                    .ToArray() ?? Array.Empty<int>();
+            int[] analogOffset = new int[c3dFile.Analogs.Count];
+            C3dFileParameter? parameterOffset = c3dFile.Parameters.TryGetParameter("analog", "offset");
 
+            int[] tempAnalogOffset = new int[] { };
+            if (parameterOffset != null)
+            {
+                tempAnalogOffset = c3dFile.Parameters.TryGetParameter("analog", "offset")?.Data?
+                .OfType<object>()
+                .Select(obj => Convert.ToInt32(obj))
+                .ToArray() ?? Array.Empty<int>();
             }
-            catch (IndexOutOfRangeException) { }
-            catch (ParameterNotFoundException ex) { }
+            
+            for(int idChannel = 0; idChannel < analogOffset.Length; idChannel++)
+            {
+                if(idChannel < tempAnalogOffset.Length)
+                {
+                    analogOffset[idChannel] = tempAnalogOffset[idChannel];
+                }
+            }
+
             return analogOffset;
         }
 
-        private static uint GuessAnalogBit(C3dParameterDataType dataType, AnalogFormatFlag analogFormat, int maxAnalogSample)
+        private static int GuessAnalogBit(C3dParameterDataType dataType, AnalogFormatFlag analogFormat, long maxAnalogSample)
         {
             // Compute the guesstimate ANALOG:BITS value.
             // This is not a foolproof solution, but it is as best as it will get.
@@ -53,7 +62,7 @@ namespace SHARP3D.Parser
 
             // https://electronics.stackexchange.com/a/163236
             // Due to this we skip the odd bit ADC, for the moment at least. Because 13 bits ADC get flags by our algorithm too often to be normal.
-            uint analogBitsGuesstimate = 12;
+            int analogBitsGuesstimate = 12;
             switch (dataType)
             {
                 case C3dParameterDataType.INT16:
@@ -160,30 +169,26 @@ namespace SHARP3D.Parser
         }
 
 
-        private static float[] GetCorrectAnalogScales(int analogUsed)
+        private static float[] GetCorrectAnalogScales(C3dFile c3dFile)
         {
-            float[] tempAnalogChannelScale = new float[] { 0f };
-            try { tempAnalogChannelScale = GetParameter("analog", "scale").Data as float[] ?? new float[] { 0f }; } catch (ParameterNotFoundException ex) { }
-
-            float[] analogChannelScale;
-            if (tempAnalogChannelScale.Length >= analogUsed)
+            float[] analogChannelScale = new float[c3dFile.Analogs.Count];
+            float[] tempAnalogChannelScale = new float[] { } ;
+            C3dFileParameter? parameterAnalogScale = c3dFile.Parameters.TryGetParameter("analog", "scale");
+            if (parameterAnalogScale != null) 
             {
-                analogChannelScale = tempAnalogChannelScale.Take(analogUsed).ToArray();
+                tempAnalogChannelScale = parameterAnalogScale.Data as float[] ?? new float[0];
             }
-            else // Some files don't have enough ANALOG:SCALE_CHANNEL. They seems to only have 1 as the scale factor, hence we just add 1 for the missing indexes.
+
+            for(int idChannel = 0; idChannel < analogChannelScale.Length; idChannel++)
             {
-
-                float[] paddedArray = new float[analogUsed];
-
-                // Copy the original values
-                Array.Copy(tempAnalogChannelScale, paddedArray, tempAnalogChannelScale.Length);
-
-                // Fill the remaining positions with 1
-                for (int i = tempAnalogChannelScale.Length; i < analogUsed; i++)
+                if(idChannel < tempAnalogChannelScale.Length)
                 {
-                    paddedArray[i] = 1f;
+                    analogChannelScale[idChannel] = tempAnalogChannelScale[idChannel];
                 }
-                analogChannelScale = paddedArray;
+                else
+                {
+                    analogChannelScale[idChannel] = 1.0f;
+                }
             }
 
             return analogChannelScale;
@@ -520,36 +525,49 @@ namespace SHARP3D.Parser
         {
             C3dRequiredAnalog fileAnalog = new C3dRequiredAnalog();
 
-            try
+            // Get ANALOG:BITS
+            int? bits = c3dFile.Parameters.TryGetParameter("analog", "bits")?.Data?.GetValue(0) as int?;
+            // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
+            //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
+            if (
+                bits == null ||
+                bits <= 0
+            )
             {
-                fileAnalog.Bits = GetParameter("analog", "bits").Data?.GetValue(0) as int? ?? 12;
-                // Because ANALOG:BITS is not always defined. It needs to be "guesstimated".
-                //https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html
-                if (Analog.Bits <= 0)
+                long maxValue = 0;
+                for (int idChannel = 0; idChannel < c3dFile.Analogs.Count; idChannel++)
                 {
-                    Analog.Bits = ParameterDecoder.ComputeAnalogBit();
+                    for (int idFrame = 0; idFrame < c3dFile.Analogs[idChannel].Count; idChannel++)
+                    {
+                        foreach (float value in c3dFile.Analogs[idChannel][idFrame])
+                        {
+                            if(Math.Abs(value) > maxValue)
+                            {
+                                maxValue = (long)Math.Abs(value);
+                            }
+                        }
+                    }
                 }
-            }
-            catch (ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine($"WARNING: {ex.Message}. Rebuilding from heuristic. See https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog/analog-bits.html.");
-                fileAnalog.Bits = 0;
-            }
-            catch (IndexOutOfRangeException ex)
-            {
-                //Sample05 has empty ANALOG:BITS
-                fileAnalog.Bits = 12;
+                bits = GuessAnalogBit(
+                    c3dFile.Info.DataTypeFile,
+                    c3dFile.Info.AnalogFormat,
+                    maxValue
+                    );
             }
 
-            fileAnalog.GeneralScale = GetAnalogGeneralScale();
-            fileAnalog.Rate = GetAnalogRate();
-            fileAnalog.Used = GetAnalogUsed();
-            fileAnalog.ChannelScale = GetAnalogScales(fileAnalog.Used);
-            fileAnalog.Offset = GetAnalogOffset(fileAnalog.Used, GetAnalogFormat());
+            fileAnalog.Bits = (int)bits;
+            fileAnalog.GeneralScale = c3dFile.Parameters.TryGetParameter("analog", "bits")?.Data?.GetValue(0) as float? ?? 1;
+            fileAnalog.Rate = c3dFile.Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f;
+            fileAnalog.Used = c3dFile.Analogs.Count;
+            fileAnalog.ChannelScale = GetCorrectAnalogScales(c3dFile);
+            fileAnalog.Offset = GetAnalogOffset(c3dFile);
             fileAnalog.Labels = GetXParameters(fileAnalog.Used, "analog", "labels");
             fileAnalog.Descriptions = GetXParameters(fileAnalog.Used, "analog", "descriptions");
             fileAnalog.Units = GetXParameters(fileAnalog.Used, "analog", "units");
-            fileAnalog.AnalogframePerFrame = GetAnalogframesPerFrame(Header.Rate3dFrame, GetAnalogRate()); ;
+            fileAnalog.AnalogframePerFrame = c3dFile.ComputeAnalogFramesPerFrame(
+                    c3dFile.Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 1.0f,
+                    c3dFile.Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
+                    );
             return fileAnalog;
         }
 
