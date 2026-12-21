@@ -69,19 +69,18 @@ namespace SHARP3D
             // Forceplate
             if (requiredParameterForceplate.Used > 0 && Data.Analogs.Count != 0)
             {
-                Data.Forceplates = DataParser.GetForceplates(
+                List<int> channelsToDelete = new List<int>();
+                (Data.Forceplates, channelsToDelete) = DataParser.GetForceplates(
                     Data.Analogs, 
                     requiredParameterForceplate
                     );
+                DeleteAnalogChannels(channelsToDelete);
             }
-
-
-            DataParser.CleanForceplateInAnalog(c3dFile.Forceplate.Channel);
 
             ParameterParser.DeleteUneededParametersFromFiles();
         }
 
-        
+
         public void ChangeGeneralScale(float generalScale)
         {
             foreach (C3dAnalogChannel channel in Data.Analogs)
@@ -122,16 +121,13 @@ namespace SHARP3D
 
         public void DeleteAnalogChannels(int[] channels)
         {
-            List<C3dAnalogChannel> newAnalogs = new List<C3dAnalogChannel> { };
+            var toRemove = new HashSet<int>(channels);
+            Data.Analogs = Data.Analogs.Where((_, i) => !toRemove.Contains(i)).ToList();
+        }
 
-            for (int idChannel = 0; idChannel < Analogs.Length; idChannel++)
-            {
-                if (!channels.Contains(idChannel))
-                {
-                    newAnalogs.Add(Analogs[idChannel]);
-                }
-            }
-            Analogs = newAnalogs.ToArray();
+        public void DeleteAnalogChannels(List<int> channels)
+        {
+            DeleteAnalogChannels(channels.ToArray());
         }
 
         public void DeleteAnalogChannels(string[] channelLabels)

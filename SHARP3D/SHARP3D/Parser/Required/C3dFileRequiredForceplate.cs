@@ -14,5 +14,17 @@ namespace SHARP3D.IO.Parameter.Required
         public ForceplateType[] Type = new ForceplateType[] { };
         public int Used = 0;
         public (int, int) Zero = (0, 0);
+
+        public bool IsChannelCountValid(int idPlate) 
+        {
+            return Channel[idPlate].Length >= MinChannelsFor(Type[idPlate]);
+        }
+
+        static int MinChannelsFor(ForceplateType type) => type switch
+        {
+            ForceplateType.TYPE_3 => 8,
+            ForceplateType.TYPE_1 or ForceplateType.TYPE_2 or ForceplateType.TYPE_4 => 6,
+            _ => 0
+        };
     }
 }

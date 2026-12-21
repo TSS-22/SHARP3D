@@ -1,27 +1,15 @@
 ﻿using SHARP3D.IO;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Model.Data;
+using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Structure;
 using System.Numerics;
+using System.Threading.Channels;
 
 namespace SHARP3D.Parsing
 {
     internal static class DataParser
     {
-        private static void DeleteForceplatesInAnalog()
-        {
-            // FORCE_PLATFORM clean up
-            List<int> channelsToDelete = new List<int>();
-            foreach (int[] channels in forcePlateChannels)
-            {
-                foreach (int channel in channels)
-                {
-                    channelsToDelete.Add(channel);
-                }
-            }
-            DeleteAnalogChannels(channelsToDelete.ToArray());
-        }
-
         internal static List<C3dAnalogChannel> GetAnalogs(
             List<List<long[]>> fileAnalogData,
             C3dFileRequiredAnalog requiredParameters
@@ -112,40 +100,44 @@ namespace SHARP3D.Parsing
             return c3dAnalogChannels;
         }
 
-        internal static List<C3dForceplate> GetForceplates(
+        internal static (List<C3dForceplate> Forceplates, List<int> ChannelsToDelete) GetForceplates(
             List<C3dAnalogChannel> analogData,
             C3dFileRequiredForceplate requiredParameters
             )
         {
             List<C3dForceplate> c3dForceplates = new List<C3dForceplate>();
-            int offsetPlateCalMat = 0;
+            List<int> channelsToDelete = new List<int>();
 
-            if (requiredParameters.Channel.Count() != 0)
+            // We used the channel count before. Hopefully it was just a mistake and not again
+            // one of those weird check to avoid C3D FUBAR shit
+            for (int idPlate = 0; idPlate < requiredParameters.Used; idPlate++)
             {
-                for (int idPlate = 0; idPlate < requiredParameters.Used; idPlate++)
+                List<int> tempChannelsToDelete = new List<int>();
+                List<C3dAnalogChannel> channels = new List<C3dAnalogChannel>();
+                foreach (int idChannel in requiredParameters.Channel[idPlate])
                 {
-                    C3dForceplate forceplateToAdd = new C3dForceplate();
-
-                    List<C3dAnalogChannel> forceplateData = new List<C3dAnalogChannel>();
-                    foreach (int idChannel in requiredParameters.Channel[idPlate])
-                    {
-                        forceplateData.Add(analogData[idChannel]);
-                    }
-
-                    c3dForceplates.Add(
-                        new C3dForceplate
-                        {
-                            CalibrationMatrix = requiredParameters.CalibrationMatrix[idPlate],
-                            Corners = requiredParameters.Corners[idPlate],
-                            Origin = requiredParameters.Origin[idPlate],
-                            Type = requiredParameters.Type[idPlate],
-                            Zero = requiredParameters.Zero,
-                            Channels = forceplateData
-                        });
+                    channels.Add(analogData[idChannel]);
+                    tempChannelsToDelete.Add(idChannel);
                 }
 
+                if (requiredParameters.IsChannelCountValid(idPlate))
+                {
+                    c3dForceplates.Add(
+                    new C3dForceplate
+                    {
+                        CalibrationMatrix = requiredParameters.CalibrationMatrix[idPlate],
+                        Corners = requiredParameters.Corners[idPlate],
+                        Origin = requiredParameters.Origin[idPlate],
+                        Type = requiredParameters.Type[idPlate],
+                        Zero = requiredParameters.Zero,
+                        Channels = channels
+                    });
+
+                    channelsToDelete.AddRange(tempChannelsToDelete);
+                }
             }
-            return c3dForceplates;
+
+            return (c3dForceplates, channelsToDelete);
         }
 
         internal static List<C3dTrajectory> GetTrajectories(
