@@ -1,4 +1,4 @@
-﻿using SHARP3D.Parameter.DataEntity.Clean;
+﻿using SHARP3D.Model.Parameter;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 

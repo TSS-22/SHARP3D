@@ -1,7 +1,8 @@
-﻿using SHARP3D.Header.DataEntity;
-using SHARP3D.Parameter.DataEntity.File;
+﻿using SHARP3D.IO.Header;
+using SHARP3D.IO.Parameter.General;
 using SHARP3D.Test.ToolKit;
 using SHARP3D.Utils.Enum;
+using SHARP3D.Utils.Structure;
 
 namespace SHARP3D.Test.Tests
 {
@@ -16,7 +17,7 @@ namespace SHARP3D.Test.Tests
         public static readonly List<C3dFileParameter> Parameters = new List<C3dFileParameter>();
 
         // Parameter variables
-        public static readonly DataType DataTypeFile = DataType.FLOAT32;
+        public static readonly C3dParameterDataType DataTypeFile = C3dParameterDataType.FLOAT32;
         public static readonly int NbOfDimensions = 1;
         public static readonly Array IntArray1 = TestingTools.CreateIntArray(5, 1);
         public static readonly Array IntArray2 = TestingTools.CreateIntArray(5, 2);
@@ -179,17 +180,17 @@ namespace SHARP3D.Test.Tests
         {
             C3dFileHeader header1 = new C3dFileHeader
             {
-                Events = new C3dFileHeaderEvent[]
+                Events = new C3dHeaderEvent[]
                 {
-                    new C3dFileHeaderEvent()
+                    new C3dHeaderEvent()
                 }
             };
 
             C3dFileHeader header2 = new C3dFileHeader
             {
-                Events = new C3dFileHeaderEvent[]
+                Events = new C3dHeaderEvent[]
                 {
-                    new C3dFileHeaderEvent
+                    new C3dHeaderEvent
                     {
                         EventTime = 10f
                     }
