@@ -6,7 +6,7 @@ namespace SHARP3D.IO.Parameter.Required
     public class C3dRequiredForceplate
     {
         public float[][,] CalibrationMatrix = new float[][,] { }; 
-        public int[][] Channel = new int[][] { }; // We keep the typo to be consistant with the C3D Doc. It won't be used by the user anyway.
+        public List<int[]> Channel = new List<int[]> { }; // We keep the typo to be consistant with the C3D Doc. It won't be used by the user anyway.
         public List<Vector3[]> Corners = new List<Vector3[]>();
         public string[][] Labels = new string[][] { };
         public string[][] Descriptions = new string[][] { };

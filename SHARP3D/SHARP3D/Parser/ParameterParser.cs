@@ -1,12 +1,10 @@
-﻿using SHARP3D.Decoder;
-using SHARP3D.Exceptions;
+﻿using SHARP3D.Exceptions;
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.IO.Parameter.Required;
-using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using System.Numerics;
 using System.Text;
-using System.Text.RegularExpressions;
 
 
 namespace SHARP3D.Parser
@@ -194,7 +192,7 @@ namespace SHARP3D.Parser
             return analogChannelScale;
         }
 
-        internal static string[] GetXParameters(int used, string group, string parameter)
+        internal static string[] GetXParameters(C3dFile c3dFile, int used, string group, string parameter)
         {
             // For POINT: and ANALOG:
             // LABELS, DESCRIPTIONS and UNITS
@@ -230,7 +228,7 @@ namespace SHARP3D.Parser
                 // Process Parameters
                 try
                 {
-                    char[,]? param = GetParameter(group, parameterName).Data as char[,];
+                    char[,]? param = c3dFile.Parameters.TryGetParameter(group, parameterName).Data as char[,];
                     if (param != null)
                     {
                         // Check if I have the right number of parameters instance (second dimension of the char array).
@@ -279,12 +277,7 @@ namespace SHARP3D.Parser
                         paramIndex++;
                     }
                 }
-                //if (isLastParam == true)
-                //{
-                //    break;
-                //}
             }
-
             return parameterValue;
         }
 
@@ -293,195 +286,46 @@ namespace SHARP3D.Parser
         {
             C3dRequiredForceplate fileForceplate = new C3dRequiredForceplate();
 
-            // FORCE_PLATFORM:USED - DONE
-            int forceplateUsed = 0;
-            try
+            // FORCE_PLATFORM:USED
+            C3dFileParameter? parameter = c3dFile.Parameters.TryGetParameter("force_platform", "used");
+            if(parameter != null)
             {
-                forceplateUsed = GetParameter("force_platform", "used").Data?.GetValue(0) as int? ?? 0;
+                fileForceplate.Used = parameter.Data?.GetValue(0) as int? ?? 0;
             }
-            catch (ParameterNotFoundException ex)
-            {
-                Console.Error.WriteLine($"WARNING: Parameter FORCE_PLATFORM:USED not found. No force platform will be assessed. {ex.Message}");
-                forceplateUsed = 0;
-            }
-            fileForceplate.Used = forceplateUsed;
             if (fileForceplate.Used == 0)
             {
-                return fileForceplate;
+                Console.WriteLine("WARNING: No forceplate to assess.");
+                return new C3dRequiredForceplate();
             }
 
-            //FORCE_PLATFORM:TYPE - DONE
-            ForceplateType[] forceplateType = new ForceplateType[forceplateUsed];
-
+            //FORCE_PLATFORM:TYPE
+            ForceplateType[] forceplateType = new ForceplateType[fileForceplate.Used];
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "type");
+            if (parameter == null) 
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:TYPE could not be found.");
+            }
             for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
             {
-                try
+                if (parameter != null)
                 {
-                    forceplateType[idFp] = (ForceplateType)(GetParameter("force_platform", "type").Data?.GetValue(idFp) as int? ??
-                        throw new NullReferenceException($"Forceplate {idFp} type was not defined. Defaulting to ForceplateType.UNKOWN."));
+                    forceplateType[idFp] = (ForceplateType)(parameter.Data?.GetValue(idFp) as int? ?? -1);
                 }
-                catch (Exception ex) when (
-                ex is ParameterNotFoundException
-                || ex is IndexOutOfRangeException
-                || ex is NullReferenceException)
+                else
                 {
                     forceplateType[idFp] = ForceplateType.UNKOWN;
-                    Console.Error.WriteLine(ex.Message);
                 }
             }
             fileForceplate.Type = forceplateType;
 
-            //FORCE_PLATFORM:CAL_MATRIX - DONE
-            // We make the assumption that, as FORCE_PLATFORM:CAL_MATRIX is an optional Parameter
-            // and in the light of the way it is set in the sample file,
-            // we think that CAL_MAT value are only added for TYPE-2 or TYPE-4 force plates.
-            // We can't be sure because none of the sample files allows us to check that assumptions.
-            // Don't go gentle into that good night.
-            List<float[,]> forceplateCalMat = new List<float[,]>();
-            int idCalMat = 0;
-
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                // Well, a try catch would be nice here
-                int calMatColNb = 6;
-                int calMatRowNb = 6;
-
-                float[,] calMat = new float[calMatColNb, calMatRowNb];
-
-                if (forceplateType[idFp] == ForceplateType.TYPE_2 || forceplateType[idFp] == ForceplateType.TYPE_4)
-                {
-                    for (int col = 0; col < calMatColNb; col++)
-                    {
-                        for (int row = 0; row < calMatRowNb; row++)
-                        {
-                            float temp = calMat[col, row] = col == row ? 1.0f : 0.0f;
-                            try
-                            {
-                                calMat[col, row] = (float)(GetParameter("force_platform", "cal_matrix").Data?.GetValue(col, row, idCalMat) as float? ??
-                                    temp);
-                            }
-                            catch (ParameterNotFoundException ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"WARNING: Parameter FORCE_PLATFORM:CAL_MATRIX not found for forceplate {idFp}." +
-                                    $" Defaulting to identity matrix. {ex.Message}"
-                                    );
-                                calMat = ArrayUtils.IdentityMatrix(calMatColNb);
-                                goto CalMatNotFound;
-                            }
-                            catch (ArgumentException ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"WARNING: Parameter FORCE_PLATFORM:CAL_MATRIX not found for forceplate {idFp}." +
-                                    $" Defaulting to identity matrix. {ex.Message}"
-                                    );
-                                calMat = ArrayUtils.IdentityMatrix(calMatColNb);
-                                goto CalMatNotFound;
-                            }
-                        }
-                    }
-                    idCalMat++;
-                }
-                else
-                {
-                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_1)
-                    {
-                        calMat = new float[,] { };
-                    }
-                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_3)
-                    {
-                        calMat = new float[,] { };
-                    }
-                }
-
-            CalMatNotFound:
-                forceplateCalMat.Add(calMat);
-            }
-            fileForceplate.CalibrationMatrix = forceplateCalMat.ToArray();
-
-            //FORCE_PLATFORM:CORNERS - DONE
-            List<float[,]> forceplateCorner = new List<float[,]>();
-
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                float[,] cornerData = new float[3, 4];
-                for (int idCoor = 0; idCoor < 3; idCoor++)
-                {
-                    for (int idCorner = 0; idCorner < 4; idCorner++)
-                    {
-                        try
-                        {
-                            cornerData[idCoor, idCorner] = (float)(GetParameter("force_platform", "corners").Data?.GetValue(idCoor, idCorner, idFp) as float? ??
-                                throw new NullReferenceException($"Axis {idCoor} of Corner {idCorner} not advertised for forceplate {idFp}."));
-                        }
-                        catch (Exception ex) when (
-                            ex is ParameterNotFoundException
-                            || ex is IndexOutOfRangeException
-                            || ex is NullReferenceException)
-                        {
-                            cornerData[idCorner, idCoor] = 0;
-                            Console.Error.WriteLine($"ERROR: Forceplate {idFp}, CORNER [{idCorner},{idCoor}]. {ex.Message}");
-                        }
-                    }
-                }
-                forceplateCorner.Add(cornerData);
-            }
-            fileForceplate.Corners = forceplateCorner.ToArray();
-
-
-            //FORCE_PLATEFORM:ORIGIN - DONE
-            List<float[]> forceplateOrigin = new List<float[]>();
-
-            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
-            {
-                float[] originData = new float[3];
-                for (int idOrigin = 0; idOrigin < 3; idOrigin++)
-                {
-                    try
-                    {
-                        originData[idOrigin] = (float)(GetParameter("force_platform", "origin").Data?.GetValue(idOrigin, idFp) as float? ??
-                        throw new NullReferenceException($"ORIGIN Axis {idOrigin} of force plate {idFp}."));
-                    }
-                    catch (Exception ex) when (
-                        ex is ParameterNotFoundException
-                        || ex is IndexOutOfRangeException
-                        || ex is NullReferenceException)
-                    {
-                        originData[idOrigin] = 0;
-                        Console.Error.WriteLine(ex.Message);
-                    }
-                }
-                forceplateOrigin.Add(originData);
-            }
-            fileForceplate.Origin = forceplateOrigin.ToArray();
-
-            //FORCE_PLATFORM:ZERO - DONE
-            (int, int) forceplateZero = (0, 1);
-            try
-            {
-                forceplateZero.Item1 = (int)(GetParameter("force_platform", "zero").Data?.GetValue(0) as int? ?? throw new NullReferenceException($"ZERO beginning frame index error."));
-                forceplateZero.Item2 = (int)(GetParameter("force_platform", "zero").Data?.GetValue(1) as int? ?? throw new NullReferenceException($"ZERO last frame index error."));
-
-                if (forceplateZero.Item1 > 0)
-                {
-                    // We make it so that the index work for most of programming language that start on zero
-                    // As C3D first frame is frame 1 and not frame 0.
-                    forceplateZero.Item1--;
-                    forceplateZero.Item2--;
-                }
-            }
-            catch (Exception ex) when (
-                        ex is ParameterNotFoundException
-                        || ex is IndexOutOfRangeException
-                        || ex is NullReferenceException)
-            {
-                Console.Error.WriteLine($"WARNING: Parameter FORCE_PLATFORM:ZERO not found or not populated. Defaulting to (0,1). {ex.Message}");
-            }
-            fileForceplate.Zero = forceplateZero;
-
-            // FORCE_PLATFORM:CHANNEL - DONE
+            // FORCE_PLATFORM:CHANNEL
             List<int[]> forceplateChannel = new List<int[]> { };
-
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "channel");
+            if (parameter == null)
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:CHANNEL could not be found.");
+                return new C3dRequiredForceplate();
+            }
             for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
             {
                 int nbChannel;
@@ -500,7 +344,7 @@ namespace SHARP3D.Parser
                     {
                         // We add a "-1" because channels are specified starting 1 not 0...
                         // As C3D, just like the frame index, has its index starting 1.
-                        tempChannel[idChannel] = (int)(GetParameter("force_platform", "channel").Data?.GetValue(idChannel, idFp) as int? ?? throw new NullReferenceException($"CHANNEL inedx {idChannel} error for force plate {idFp}.")) - 1;
+                        tempChannel[idChannel] = (int)(parameter.Data?.GetValue(idChannel, idFp) as int? ?? throw new NullReferenceException($"CHANNEL inedx {idChannel} error for force plate {idFp}.")) - 1;
                     }
                     forceplateChannel.Add(tempChannel);
                 }
@@ -510,12 +354,138 @@ namespace SHARP3D.Parser
                             || ex is NullReferenceException)
                 {
                     // We add an empty array for channels.
-                    forceplateChannel.Add(tempChannel);
                     Console.Error.WriteLine($"No channels linked to forceplate {idFp}. Bad channel advertisement." +
                         $" Channels advertised before error: {string.Join(", ", tempChannel)}. {ex.Message}");
+                    return new C3dRequiredForceplate();
                 }
             }
-            fileForceplate.Channel = forceplateChannel.ToArray();
+            fileForceplate.Channel = forceplateChannel;
+
+            //FORCE_PLATFORM:CAL_MATRIX
+            // We make the assumption that, as FORCE_PLATFORM:CAL_MATRIX is an optional Parameter
+            // and in the light of the way it is set in the sample file,
+            // we think that CAL_MAT value are only added for TYPE-2 or TYPE-4 force plates.
+            // We can't be sure because none of the sample files allows us to check that assumptions.
+            // Don't go gentle into that good night.
+            List<float[,]> forceplateCalMat = new List<float[,]>();
+            int idCalMat = 0;
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "cal_matrix");
+            if (parameter == null)
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:CAL_MATRIX could not be found.");
+            }
+            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
+            {
+                // Well, a try catch would be nice here
+                int calMatColNb = 6;
+                int calMatRowNb = 6;
+
+                float[,] calMat = new float[calMatColNb, calMatRowNb];
+
+                if (forceplateType[idFp] == ForceplateType.TYPE_2 || forceplateType[idFp] == ForceplateType.TYPE_4)
+                {
+                    for (int col = 0; col < calMatColNb; col++)
+                    {
+                        for (int row = 0; row < calMatRowNb; row++)
+                        {
+                            float temp = calMat[col, row] = col == row ? 1.0f : 0.0f;
+                            
+                            calMat[col, row] = (float)(parameter?.Data?.GetValue(col, row, idCalMat) as float? ?? temp);
+                        }
+                    }
+                    idCalMat++;
+                }
+                else
+                {
+                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_1)
+                    {
+                        calMat = new float[,] { };
+                    }
+                    if (fileForceplate.Type[idFp] == ForceplateType.TYPE_3)
+                    {
+                        calMat = new float[,] { };
+                    }
+                }
+                forceplateCalMat.Add(calMat);
+            }
+            fileForceplate.CalibrationMatrix = forceplateCalMat.ToArray();
+
+            //FORCE_PLATFORM:CORNERS
+            List<Vector3[]> forceplateCorner = new List<Vector3[]>();
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "corners");
+            if (parameter == null)
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:CORNERS could not be found.");
+            }
+            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
+            {
+                Vector3[] cornerData = new Vector3[4];
+                for (int idCoor = 0; idCoor < 3; idCoor++)
+                {
+                    for (int idCorner = 0; idCorner < 4; idCorner++)
+                    {
+                        if (parameter != null)
+                        {
+                            cornerData[idCorner][idCoor] = parameter.Data?.GetValue(idCoor, idCorner, idFp) as float? ?? 0.0f;
+                        }
+                        else
+                        {
+                            cornerData[idCorner][idCoor] = 0.0f;
+                        }
+                    }
+                }
+                forceplateCorner.Add(cornerData);
+            }
+            fileForceplate.Corners = forceplateCorner;
+
+
+            //FORCE_PLATEFORM:ORIGIN - DONE
+            List<Vector3> forceplateOrigin = new List<Vector3>();
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "origin");
+            if (parameter == null)
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:ORIGIN could not be found.");
+            }
+            for (int idFp = 0; idFp < fileForceplate.Used; idFp++)
+            {
+                Vector3 originData = new Vector3();
+                for (int idCoor = 0; idCoor < 3; idCoor++)
+                {
+                    if(parameter != null)
+                    {
+                        originData[idCoor] = parameter.Data?.GetValue(idCoor, idFp) as float? ?? 0.0f;
+                    }
+                    else
+                    {
+                        originData[idCoor] = 0.0f;
+                    }
+                }
+                forceplateOrigin.Add(originData);
+            }
+            fileForceplate.Origin = forceplateOrigin;
+
+            //FORCE_PLATFORM:ZERO - DONE
+            (int Start, int Stop) forceplateZero = (0, 1);
+            parameter = c3dFile.Parameters.TryGetParameter("force_platform", "zero");
+            if (parameter == null)
+            {
+                Console.WriteLine("WARNING: FORCEPLATE:ZERO could not be found.");
+            }
+            else
+            {
+                forceplateZero.Start = parameter.Data?.GetValue(0) as int? ?? 0;
+                forceplateZero.Stop = parameter.Data?.GetValue(0) as int? ?? 1;
+                if (forceplateZero.Item1 > 0)
+                {
+                    // We make it so that the index work for most of programming language that start on zero
+                    // As C3D first frame is frame 1 and not frame 0.
+                    forceplateZero.Item1--;
+                    forceplateZero.Item2--;
+                }
+            }
+            fileForceplate.Zero = forceplateZero;
+
+            
 
 
             return fileForceplate;
@@ -561,9 +531,9 @@ namespace SHARP3D.Parser
             fileAnalog.Used = c3dFile.Analogs.Count;
             fileAnalog.ChannelScale = GetCorrectAnalogScales(c3dFile);
             fileAnalog.Offset = GetAnalogOffset(c3dFile);
-            fileAnalog.Labels = GetXParameters(fileAnalog.Used, "analog", "labels");
-            fileAnalog.Descriptions = GetXParameters(fileAnalog.Used, "analog", "descriptions");
-            fileAnalog.Units = GetXParameters(fileAnalog.Used, "analog", "units");
+            fileAnalog.Labels = GetXParameters(c3dFile, fileAnalog.Used, "analog", "labels");
+            fileAnalog.Descriptions = GetXParameters(c3dFile, fileAnalog.Used, "analog", "descriptions");
+            fileAnalog.Units = GetXParameters(c3dFile, fileAnalog.Used, "analog", "units");
             fileAnalog.AnalogframePerFrame = c3dFile.ComputeAnalogFramesPerFrame(
                     c3dFile.Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 1.0f,
                     c3dFile.Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
@@ -578,8 +548,8 @@ namespace SHARP3D.Parser
 
             filePoint.Rate = c3dFile.Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 0f;
             filePoint.Used = c3dFile.Points.Count;
-            filePoint.Labels = GetXParameters(filePoint.Used, "point", "labels");
-            filePoint.Descriptions = GetXParameters(filePoint.Used, "point", "descriptions");
+            filePoint.Labels = GetXParameters(c3dFile, filePoint.Used, "point", "labels");
+            filePoint.Descriptions = GetXParameters(c3dFile, filePoint.Used, "point", "descriptions");
             filePoint.Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
 
             char[]? tempUnits = c3dFile.Parameters.TryGetParameter("point", "units")?.Data as char[];
