@@ -261,7 +261,7 @@ namespace SHARP3D.Model.Parameter
         /// Returns the (possibly multidimensional) array's base element
         /// type, e.g. <see cref="float"/> for a <c>float[,,]</c>.
         /// </summary>
-        private Type GetDataType()
+        internal Type GetDataType()
         {
             return ArrayUtils.GetElementType(_data);
         }

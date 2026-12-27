@@ -4,11 +4,9 @@ using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
 using SHARP3D.Parser;
 using SHARP3D.Parsing;
+using SHARP3D.Serialization;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
-using SHARP3D.Utils.Structure;
-using System.Numerics;
-using System.Runtime.InteropServices.Marshalling;
 using System.Text.RegularExpressions;
 
 
@@ -221,7 +219,7 @@ namespace SHARP3D
             DeleteTrajectories(idTrajectories.ToArray());
         }
 
-        // TODO
+
         public void Save(string filePath, string fileName, FileFrameFormat fileFrameFormat = FileFrameFormat.C3D_STANDARD)
         {
             var fs = new FileStream(
@@ -236,7 +234,7 @@ namespace SHARP3D
 
             try 
             {
-                
+                C3dEncoder.WriteToBinary(this, fs); 
             }
             finally
             {
@@ -288,7 +286,17 @@ namespace SHARP3D
                 {
                     if (Data.Points[idTraj].Data[idPoint].HasValue)
                     {
-                        float maxCoordinate = Math.Max(maximumValue, Math.Max(Math.Abs(c.X), Math.Max(Math.Abs(c.Y), Math.Abs(c.Z))));
+                        float maxCoordinate = Math.Max(
+                            maximumValue,
+                            Math.Max(
+                                Math.Abs(
+                                    Data.Points[idTraj].Data[idPoint].Value.Coordinate.X),
+                                    Math.Max(
+                                        Math.Abs(Data.Points[idTraj].Data[idPoint].Value.Coordinate.Y),
+                                        Math.Abs(Data.Points[idTraj].Data[idPoint].Value.Coordinate.Z)
+                                    )
+                                )
+                            );
                         if (maxCoordinate > maximumValue)
                         {
                             maximumValue = Math.Abs(maxCoordinate);

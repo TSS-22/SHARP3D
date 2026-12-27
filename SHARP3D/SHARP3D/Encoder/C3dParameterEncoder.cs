@@ -2,6 +2,7 @@
 using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using System.Numerics;
 
 namespace SHARP3D.Serialization
 {
@@ -52,7 +53,7 @@ namespace SHARP3D.Serialization
                 parametersBytes.Add((byte)-(idGroup + 1));
 
                 //Name
-                parametersBytes.AddRange(System.Text.Encoding.ASCII.GetBytes(groups[idGroup].Name));
+                parametersBytes.AddRange(System.Text.Encoding.ASCII.GetBytes(c3dObject.Parameters.Groups[idGroup].Name));
 
                 // Need to know the Description byte length to compute the value of 
                 // PointerToNext
@@ -60,7 +61,7 @@ namespace SHARP3D.Serialization
                 // :O)
 
                 // Description
-                byte[] groupDescription = System.Text.Encoding.UTF8.GetBytes(groups[idGroup].Description);
+                byte[] groupDescription = System.Text.Encoding.UTF8.GetBytes(c3dObject.Parameters.Groups[idGroup].Description);
                 // Description length
                 byte groupDescriptionLength = (byte)groupDescription.Length;
                 //Pointer to next
@@ -80,10 +81,9 @@ namespace SHARP3D.Serialization
 
                     // Check if descaled analog data have value out of bound.
                     // Nice optimization, but can be fucked doing more at the time with yet another FUBAR Feature from C3D
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
-                        float[] descaledData = channel.GetAllDescaledData(Required.Analog.GeneralScale);
-                        foreach (float value in descaledData)
+                        foreach (float value in channel.Data)
                         {
                             if (value < 0)
                             {
@@ -94,12 +94,11 @@ namespace SHARP3D.Serialization
                     }
                     if (!isAnalogFormatSigned)
                     {
-                        foreach (C3dForceplate forceplate in Data.Forceplates)
+                        foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                         {
                             foreach (C3dAnalogChannel channel in forceplate.Channels)
                             {
-                                float[] descaledData = channel.GetAllDescaledData(Required.Analog.GeneralScale);
-                                foreach (float value in descaledData)
+                                foreach (float value in channel.Data)
                                 {
                                     if (value < 0)
                                     {
@@ -117,13 +116,13 @@ namespace SHARP3D.Serialization
                     ////////////////////////////////////
                     // ANALOG:BITS
                     List<int> bitsValues = new List<int>();
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         bitsValues.Add(channel.Bits);
                     }
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
-                        for (int i = 0; i < forceplate.Channels.Length; i++)
+                        for (int i = 0; i < forceplate.Channels.Count; i++)
                         {
                             bitsValues.Add(forceplate.Channels[i].Bits);
                         }
@@ -139,7 +138,7 @@ namespace SHARP3D.Serialization
                     // ANALOG:DESCRIPTIONS[0-9]*
                     List<string> analogDescriptions = new List<string>();
                     // Start with the forceplate channels
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         foreach (C3dAnalogChannel channel in forceplate.Channels)
                         {
@@ -147,7 +146,7 @@ namespace SHARP3D.Serialization
                         }
                     }
                     // Get the rest of the channels
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         analogDescriptions.Add(channel.Description);
                     }
@@ -183,18 +182,30 @@ namespace SHARP3D.Serialization
 
                     //////////////////////////////////////
                     // ANALOG:GEN_SCALE
+                    List<float> genScaleValues = new List<float>();
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
+                    {
+                        genScaleValues.Add(channel.GeneralScale);
+                    }
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
+                    {
+                        for (int i = 0; i < forceplate.Channels.Count; i++)
+                        {
+                            genScaleValues.Add(forceplate.Channels[i].GeneralScale);
+                        }
+                    }
                     parametersBytes.AddRange(ParameterScalarToBinary(
                         idGroup,
                         "GEN_SCALE",
                         "A universal common analog scaling factor for all analog channels.",
-                        Required.Analog.GeneralScale,
+                        genScaleValues.Count != 0 ? genScaleValues.Average() : 1,
                         true
                     ));
                     ////////////////////////////////////////
                     // ANALOG:LABELS[0-9]*
                     List<string> analogLabels = new List<string>();
                     // Start with the forceplate channels
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         foreach (C3dAnalogChannel channel in forceplate.Channels)
                         {
@@ -202,7 +213,7 @@ namespace SHARP3D.Serialization
                         }
                     }
                     // Get the rest of the channels
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         analogLabels.Add(channel.Label);
                     }
@@ -243,7 +254,7 @@ namespace SHARP3D.Serialization
                     List<int[]> analogOffsetArrays = new List<int[]>();
                     List<int> bufferOffset = new List<int>();
 
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         foreach (C3dAnalogChannel channel in forceplate.Channels)
                         {
@@ -261,7 +272,7 @@ namespace SHARP3D.Serialization
                             }
                         }
                     }
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         if (channel.Offset < 0)
                         {
@@ -294,9 +305,9 @@ namespace SHARP3D.Serialization
                     ///////////////////////////////
                     // ANALOG:RATE
                     List<float> ratesValues = new List<float>();
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
-                        for (int i = 0; i < forceplate.Channels.Length; i++)
+                        for (int i = 0; i < forceplate.Channels.Count; i++)
                         {
                             if (forceplate.Channels[i].Rate < 0)
                             {
@@ -305,7 +316,7 @@ namespace SHARP3D.Serialization
                             ratesValues.Add(forceplate.Channels[i].Rate);
                         }
                     }
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         if (channel.Rate < 0)
                         {
@@ -328,7 +339,7 @@ namespace SHARP3D.Serialization
                     List<float[]> analogScaleArrays = new List<float[]>();
                     List<float> bufferScale = new List<float>();
 
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         foreach (C3dAnalogChannel channel in forceplate.Channels)
                         {
@@ -343,7 +354,7 @@ namespace SHARP3D.Serialization
                         }
                     }
 
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         bufferScale.Add(channel.Scale);
                         counterScale++;
@@ -373,7 +384,7 @@ namespace SHARP3D.Serialization
                     // ANALOG:UNITS[0-9]*
                     List<string> analogUnits = new List<string>();
                     // Start with the forceplate channels
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         foreach (C3dAnalogChannel channel in forceplate.Channels)
                         {
@@ -381,7 +392,7 @@ namespace SHARP3D.Serialization
                         }
                     }
                     // Get the rest of the channels
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         analogUnits.Add(channel.Units);
                     }
@@ -429,14 +440,14 @@ namespace SHARP3D.Serialization
                     /////////////////////////////////////////
                     // ANALOG:USED
                     int analogUsed = 0;
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
-                        for (int i = 0; i < forceplate.Channels.Length; i++)
+                        for (int i = 0; i < forceplate.Channels.Count; i++)
                         {
                             analogUsed++;
                         }
                     }
-                    foreach (C3dAnalogChannel channel in Data.Analogs)
+                    foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
                     {
                         analogUsed++;
                     }
@@ -448,12 +459,12 @@ namespace SHARP3D.Serialization
                         true
                     ));
                 }
-                else if (groups[idGroup].Name == "FORCE_PLATFORM")
+                else if (c3dObject.Parameters.Groups[idGroup].Name == "FORCE_PLATFORM")
                 {
                     ////////////////////////////////////////
                     // FORCE_PLATFORM:USED
                     int forceplateUsed = 0;
-                    foreach (C3dForceplate forceplate in Data.Forceplates)
+                    foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                     {
                         forceplateUsed++;
                     }
@@ -470,7 +481,7 @@ namespace SHARP3D.Serialization
                     if (forceplateUsed != 0)
                     {
                         List<float[,]> calmatValues = new List<float[,]>();
-                        foreach (C3dForceplate forceplate in Data.Forceplates)
+                        foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                         {
                             calmatValues.Add(forceplate.CalibrationMatrix);
                         }
@@ -486,9 +497,17 @@ namespace SHARP3D.Serialization
                         /////////////////////////////////////
                         // FORCE_PLATFORM:CORNERS
                         List<float[,]> cornersValues = new List<float[,]>();
-                        foreach (C3dForceplate forceplate in Data.Forceplates)
+                        foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                         {
-                            cornersValues.Add(forceplate.Corners);
+                            float[,] tempCorner = new float[3, 4];
+                            for(int idCorner = 0; idCorner < 4; idCorner++)
+                            {
+                                for(int idAxis = 0; idAxis < 3; idAxis++)
+                                {
+                                    tempCorner[idCorner, idAxis] = forceplate.Corners[idCorner][idAxis];
+                                }
+                            }
+                            cornersValues.Add(tempCorner);
                         }
                         parametersBytes.AddRange(Parameter3DArrayToBinary(
                             idGroup,
@@ -499,11 +518,11 @@ namespace SHARP3D.Serialization
                             ));
                         //////////////////////////////
                         // FORCE_PLATFORM:CHANNEL
-                        int[,] forceplateChannelValues = new int[Data.Forceplates.Length, 8]; // We default to 8 values, without testing if TYPE-3 plates are present. it should work and is easier.
+                        int[,] forceplateChannelValues = new int[c3dObject.Data.Forceplates.Count, 8]; // We default to 8 values, without testing if TYPE-3 plates are present. it should work and is easier.
                         int idChannel = 0;
-                        for (int i = 0; i < Data.Forceplates.Length; i++)
+                        for (int i = 0; i < c3dObject.Data.Forceplates.Count; i++)
                         {
-                            for (int j = 0; j < Data.Forceplates[i].Channels.Length; j++)
+                            for (int j = 0; j < c3dObject.Data.Forceplates[i].Channels.Count; j++)
                             {
                                 forceplateChannelValues[i, j] = idChannel + 1; // Because C3D is 1 based index
                                 idChannel++;
@@ -518,12 +537,12 @@ namespace SHARP3D.Serialization
                             ));
                         ////////////////////////////////
                         // FORCE_PLATFORM:ORIGIN
-                        float[,] originValues = new float[Data.Forceplates.Length, 3];
-                        for (int i = 0; i < Data.Forceplates.Length; i++)
+                        float[,] originValues = new float[c3dObject.Data.Forceplates.Count, 3];
+                        for (int i = 0; i < c3dObject.Data.Forceplates.Count; i++)
                         {
                             for (int j = 0; j < 3; j++)
                             {
-                                originValues[i, j] = Data.Forceplates[i].Origin[j];
+                                originValues[i, j] = c3dObject.Data.Forceplates[i].Origin[j];
                             }
                         }
                         parametersBytes.AddRange(Parameter2DArrayToBinary(
@@ -536,7 +555,7 @@ namespace SHARP3D.Serialization
                         ///////////////////////////////////
                         // FORCE_PLATFORM:TYPE
                         List<int> typeForceplateValues = new List<int>();
-                        foreach (C3dForceplate forceplate in Data.Forceplates)
+                        foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                         {
                             typeForceplateValues.Add((int)forceplate.Type);
                         }
@@ -551,7 +570,7 @@ namespace SHARP3D.Serialization
                         ///////////////////////////
                         // FORCE_PLATFORM:ZERO
                         int[] zeroValues = new int[2];
-                        foreach (C3dForceplate forceplate in Data.Forceplates)
+                        foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
                         {
                             zeroValues[0] = forceplate.Zero.Item1 + 1;
                             zeroValues[1] = forceplate.Zero.Item2 + 1;
@@ -566,14 +585,14 @@ namespace SHARP3D.Serialization
                     }
 
                 }
-                else if (groups[idGroup].Name == "POINT")
+                else if (c3dObject.Parameters.Groups[idGroup].Name == "POINT")
                 {
                     idGroupPoint = idGroup;
                     /////////////////////////////////////////////////
                     // POINT:DESCRIPTIONS[0-9]*
                     List<string> pointDescriptions = new List<string>();
 
-                    foreach (C3dTrajectory trajectory in Data.Points)
+                    foreach (C3dTrajectory trajectory in c3dObject.Data.Points)
                     {
                         pointDescriptions.Add(trajectory.Description);
                     }
@@ -608,13 +627,13 @@ namespace SHARP3D.Serialization
                     }
                     ////////////////////////////////
                     // POINT:FRAMES
-                    if (Required.Point.Frames > 65535)
+                    if (c3dObject.Frames > 65535)
                     {
                         parametersBytes.AddRange(ParameterScalarToBinary(
                         idGroup,
                         "FRAMES",
                         "Stores the number of 3D data frames that are recorded in the C3D file.",
-                        (float)Required.Point.Frames,
+                        (float)c3dObject.Frames,
                         true
                     ));
                     }
@@ -624,7 +643,7 @@ namespace SHARP3D.Serialization
                         idGroup,
                         "FRAMES",
                         "Stores the number of 3D data frames that are recorded in the C3D file.",
-                        Required.Point.Frames,
+                        c3dObject.Frames,
                         true
                         ));
                     }
@@ -633,7 +652,7 @@ namespace SHARP3D.Serialization
                     // POINT:LABELS[0-9]*
                     List<string> pointLabels = new List<string>();
                     // Get the rest of the channels
-                    foreach (C3dTrajectory trajectory in Data.Points)
+                    foreach (C3dTrajectory trajectory in c3dObject.Data.Points)
                     {
                         pointLabels.Add(trajectory.Label);
                     }
@@ -675,32 +694,16 @@ namespace SHARP3D.Serialization
                         idGroup,
                         "RATE",
                         "Stores the 3D sample rate of the data contained within the C3D file in samples per second.",
-                        (float)Required.Point.Rate,
+                        c3dObject.Rate,
                         true
                     ));
                     ///////////////////////////////
                     // POINT:SCALE
-                    float maximumPointValue = 0;
-                    foreach (C3dTrajectory trajectory in Data.Points)
-                    {
-                        foreach (float? val in trajectory.Point)
-                        {
-                            if (val == null)
-                            {
-                                continue;
-                            }
-                            else if (Math.Abs((float)val) > maximumPointValue)
-                            {
-                                maximumPointValue = Math.Abs((float)val);
-                            }
-                        }
-                    }
-
                     parametersBytes.AddRange(ParameterScalarToBinary(
                         idGroup,
                         "SCALE",
                         "Stores the scaling factor that is applied to convert each of the signed integer 3D point values into the reference coordinate system values recorded by the POINT:UNITS parameter.",
-                        maximumPointValue != 0 ? -(maximumPointValue / 32000) : -1,
+                        c3dObject.GetScaleFactor(),
                         true
                     ));
                     //////////////////////////////
@@ -709,7 +712,7 @@ namespace SHARP3D.Serialization
                         idGroup,
                         "UNITS",
                         "four-character ASCII parameter that records the physical measurement environment used by the program that created the 3D Point data stored in the C3D file.",
-                        Required.Point.Units,
+                        c3dObject.Data.Points.Count > 0? c3dObject.Data.Points[0].Units : "mm",
                         true
                         ));
                     /////////////////////////////
@@ -718,7 +721,7 @@ namespace SHARP3D.Serialization
                         idGroup,
                         "USED",
                         "Stores number of 3D marker trajectories recorded within the C3D file.",
-                        Data.Points.Length,
+                        c3dObject.Data.Points.Count,
                         true
                     ));
                 }
