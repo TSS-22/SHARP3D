@@ -3,7 +3,7 @@
 
 namespace SHARP3D.Serialization
 {
-    public static class C3dHeaderEncoder
+    internal static class C3dHeaderEncoder
     {
         // This function add the +1 block from the parameter length to compute blocks to data start.
         public static byte[] HeaderToBinaries(C3d c3dObject, int blockLengthParameterSection)

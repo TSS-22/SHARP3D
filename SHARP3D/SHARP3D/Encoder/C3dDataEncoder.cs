@@ -4,12 +4,11 @@ using SHARP3D.Utils.Structure;
 
 namespace SHARP3D.Serialization
 {
-    public static class C3dDataEncoder
+    internal static class C3dDataEncoder
     {
-        public static void DataToBinaries(
+        internal static void DataToBinaries(
             C3d c3dObject,
-           float scaleFactor,
-           FileStream fs
+            FileStream fs
            )
         {
             for (int idFrame = 0; idFrame < c3dObject.Frames; idFrame++)
@@ -37,7 +36,7 @@ namespace SHARP3D.Serialization
                     }
 
                     // Write the bytes
-                    fs.Write(ComputeCameramaskAndResidualBytes(trajectory.Data[idFrame], scaleFactor));
+                    fs.Write(ComputeCameramaskAndResidualBytes(trajectory.Data[idFrame], c3dObject.GetScaleFactor()));
 
                 }
                 for (int idAnalogFrame = 0; idAnalogFrame < c3dObject.AnalogFramePerFrame; idAnalogFrame++)

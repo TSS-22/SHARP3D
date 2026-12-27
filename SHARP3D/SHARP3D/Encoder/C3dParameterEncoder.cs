@@ -5,9 +5,9 @@ using SHARP3D.Utils.Logic;
 
 namespace SHARP3D.Serialization
 {
-    public static class C3dParameterEncoder
+    internal static class C3dParameterEncoder
     {
-        public static byte[] ParametersToBinaries()
+        internal static byte[] ParametersToBinaries(C3d c3dObject)
         {
 
             List<byte> parametersBytes = new List<byte>();
@@ -18,16 +18,14 @@ namespace SHARP3D.Serialization
             parametersBytes.Add(BitConverter.IsLittleEndian ? (byte)0x54 : (byte)0x56);// Processor. Not sure if SIG/MIPS are a general big Endian. But that's the closest.
 
             // Groups and Parameters to binary
-            List<C3dParameterGroup> groups = Parameters.GetGroups();
-
             int idGroupPoint = 0;
             foreach (string groupName in Sharp3dConstants.RegexParameterToDiscardFromC3dFileToC3d.Keys)
             {
-                bool exists = groups.Any(g => g.Name == groupName);
+                bool exists = c3dObject.Parameters.Groups.Any(g => g.Name == groupName);
 
                 if (!exists)
                 {
-                    groups.Add(new C3dParameterGroup
+                    c3dObject.Parameters.Groups.Add(new C3dParameterGroup
                     (
                         groupName,
                         Sharp3dConstants.ManagedGroupsDescription.GetValueOrDefault(groupName, $"No description provided for group {groupName}."),
@@ -38,16 +36,16 @@ namespace SHARP3D.Serialization
             }
 
             // Just for the sake of cleanness
-            groups.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            c3dObject.Parameters.Groups.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
 
             // For each Groups
-            for (int idGroup = 0; idGroup < groups.Count; idGroup++)
+            for (int idGroup = 0; idGroup < c3dObject.Parameters.Groups.Count; idGroup++)
             {
                 ////////////////////////////////
                 // GROUP
                 // Name Length
-                parametersBytes.Add(groups[idGroup].Locked ?
-                    (byte)-groups[idGroup].Name.Length : (byte)groups[idGroup].Name.Length
+                parametersBytes.Add(c3dObject.Parameters.Groups[idGroup].Locked ?
+                    (byte)-c3dObject.Parameters.Groups[idGroup].Name.Length : (byte)c3dObject.Parameters.Groups[idGroup].Name.Length
                     );
 
                 // ID
@@ -73,7 +71,7 @@ namespace SHARP3D.Serialization
                 // Check if groups is one of the constant group that we manage externally
                 // if yes, sort that here
 
-                if (groups[idGroup].Name == "ANALOG")
+                if (c3dObject.Parameters.Groups[idGroup].Name == "ANALOG")
                 {
                     // Check if it is SIGNED or UNSIGNED
                     // Need to assert the data too lol
@@ -724,7 +722,7 @@ namespace SHARP3D.Serialization
                         true
                     ));
                 }
-                else if (groups[idGroup].Name == "TRIAL")
+                else if (c3dObject.Parameters.Groups[idGroup].Name == "TRIAL")
                 {
                     // Don't bother till I have the different save options
                     // "ACTUAL_END_FIELD",
@@ -732,7 +730,7 @@ namespace SHARP3D.Serialization
                 }
 
                 // Sort the other Parameters
-                foreach (C3dParameter parameter in groups[idGroup].Parameters)
+                foreach (C3dParameter parameter in c3dObject.Parameters.Groups[idGroup].Parameters)
                 {
                     byte[] nameBytes = System.Text.Encoding.ASCII.GetBytes(parameter.Name);
                     // Name Length
@@ -956,7 +954,7 @@ namespace SHARP3D.Serialization
         }
 
         // SCALAR
-        public static byte[] ParameterScalarToBinary(
+        internal static byte[] ParameterScalarToBinary(
             int idGroup,
             string name,
             string description,
@@ -998,7 +996,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] ParameterScalarToBinary(
+        internal static byte[] ParameterScalarToBinary(
             int idGroup,
             string name,
             string description,
@@ -1040,7 +1038,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] ParameterScalarToBinary(
+        internal static byte[] ParameterScalarToBinary(
             int idGroup,
             string name,
             string description,
@@ -1082,7 +1080,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] ParameterScalarToBinary(
+        internal static byte[] ParameterScalarToBinary(
             int idGroup,
             string name,
             string description,
@@ -1127,7 +1125,7 @@ namespace SHARP3D.Serialization
         }
 
         // MONO STRING
-        public static byte[] ParameterMonoStringToBinary(
+        internal static byte[] ParameterMonoStringToBinary(
             int idGroup,
             string name,
             string description,
@@ -1177,7 +1175,7 @@ namespace SHARP3D.Serialization
         }
 
         // 1D ARRAY
-        public static byte[] Parameter1DArrayToBinary(
+        internal static byte[] Parameter1DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1230,7 +1228,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] Parameter1DArrayToBinary(
+        internal static byte[] Parameter1DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1284,7 +1282,7 @@ namespace SHARP3D.Serialization
         }
 
         // 2D ARRAY
-        public static byte[] Parameter2DArrayToBinary(
+        internal static byte[] Parameter2DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1339,7 +1337,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] Parameter2DArrayToBinary(
+        internal static byte[] Parameter2DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1394,7 +1392,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] Parameter2DArrayToBinary(
+        internal static byte[] Parameter2DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1450,7 +1448,7 @@ namespace SHARP3D.Serialization
         }
 
         // 2D STRING
-        public static byte[] Parameter2DStringToBinary(
+        internal static byte[] Parameter2DStringToBinary(
             int idGroup,
             string name,
             string description,
@@ -1545,7 +1543,7 @@ namespace SHARP3D.Serialization
         }
 
         // 3D ARRAY
-        public static byte[] Parameter3DArrayToBinary(
+        internal static byte[] Parameter3DArrayToBinary(
             int idGroup,
             string name,
             string description,
@@ -1603,7 +1601,7 @@ namespace SHARP3D.Serialization
             return parameterBytes.ToArray();
         }
 
-        public static byte[] Parameter3DArrayToBinary(
+        internal static byte[] Parameter3DArrayToBinary(
             int idGroup,
             string name,
             string description,
