@@ -6,6 +6,9 @@ using SHARP3D.Parser;
 using SHARP3D.Parsing;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
+using SHARP3D.Utils.Structure;
+using System.Numerics;
+using System.Runtime.InteropServices.Marshalling;
 using System.Text.RegularExpressions;
 
 
@@ -274,6 +277,26 @@ namespace SHARP3D
                 }
             }
             return true;
+        }
+
+        internal float GetScaleFactor()
+        {
+            float maximumValue = 0f;
+            for (int idTraj = 0; idTraj < Data.Points.Count; idTraj++) 
+            {
+                for(int idPoint = 0; idPoint < Data.Points[idTraj].Data.Count; idPoint++)
+                {
+                    if (Data.Points[idTraj].Data[idPoint].HasValue)
+                    {
+                        float maxCoordinate = Math.Max(maximumValue, Math.Max(Math.Abs(c.X), Math.Max(Math.Abs(c.Y), Math.Abs(c.Z))));
+                        if (maxCoordinate > maximumValue)
+                        {
+                            maximumValue = Math.Abs(maxCoordinate);
+                        }
+                    }
+                }
+            }
+            return (maximumValue != 0 ? -(maximumValue / 32000f) : -1);
         }
     }
 }

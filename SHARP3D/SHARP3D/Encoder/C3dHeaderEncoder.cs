@@ -6,7 +6,7 @@ namespace SHARP3D.Serialization
     public static class C3dHeaderEncoder
     {
         // This function add the +1 block from the parameter length to compute blocks to data start.
-        public static byte[] HeaderToBinaries(int blockLengthParameterSection)
+        public static byte[] HeaderToBinaries(C3d c3dObject, int blockLengthParameterSection)
         {
             List<byte> header = new List<byte>();
             //   Byte 1: uint8, Byte 2: char Byte 1: Number of 512 - byte blocks to Parameter Section +1.
@@ -14,37 +14,28 @@ namespace SHARP3D.Serialization
             //    Byte 2: Data storage format flag.
             header.Add(0x50);
             //2   uint16 Number of markers stored in each Data Frame.
-            header.AddRange(BitConverter.GetBytes((ushort)Data.Points.Length));
+            header.AddRange(BitConverter.GetBytes((ushort)c3dObject.Data.Points.Count));
             //3   uint16 Total number of analog samples per Data Frame.
-            int totalNumberAnalogChannels = Data.Analogs.Length;
-            foreach (C3dForceplate forceplate in Data.Forceplates)
+            int totalNumberAnalogChannels = c3dObject.Data.Analogs.Count;
+            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
             {
-                totalNumberAnalogChannels = totalNumberAnalogChannels + forceplate.Channels.Length;
+                totalNumberAnalogChannels = totalNumberAnalogChannels + forceplate.Channels.Count;
             }
-            header.AddRange(BitConverter.GetBytes((ushort)(Required.Analog.AnalogframePerFrame * totalNumberAnalogChannels)));
+            header.AddRange(BitConverter.GetBytes((ushort)(c3dObject.AnalogFramePerFrame * totalNumberAnalogChannels)));
             //4   uint16 First frame number of raw data(not used / misleading).
             header.AddRange(BitConverter.GetBytes((ushort)1));
             //5   uint16 Last frame number of raw data(not used / misleading).
-            header.AddRange(BitConverter.GetBytes((ushort)Required.Point.Frames));
+            header.AddRange(BitConverter.GetBytes((ushort)c3dObject.Frames));
             //6   uint16 Maximum 3D frame interpolation gap.
-            header.AddRange(BitConverter.GetBytes((ushort)Required.Point.MaximumInterpolationGap));
+            header.AddRange(BitConverter.GetBytes((ushort)c3dObject.MaximumInterpolationGap));
             //7 - 8     float32 Data Scale factor.
-            float maximumValue = 0f;
-            (float?[,,] allPointsData, _, _) = Data.GetAllPointsData();
-            foreach (float? point in allPointsData)
-            {
-                if (point.HasValue && Math.Abs(point.Value) > maximumValue)
-                {
-                    maximumValue = Math.Abs(point.Value);
-                }
-            }
-            header.AddRange(BitConverter.GetBytes(maximumValue != 0 ? -(maximumValue / 32000f) : -1));
+            header.AddRange(BitConverter.GetBytes(c3dObject.GetScaleFactor()));
             //9   uint16 Number of 512 - byte blocks to the Data Section + 1.
             header.AddRange(BitConverter.GetBytes((ushort)(blockLengthParameterSection + 2))); // Because C3D doesn't start at index 0
             //10  uint16 Analog Frames per Data Frame.
-            header.AddRange(BitConverter.GetBytes((ushort)Required.Analog.AnalogframePerFrame));
-            //11 - 12   float32     3D Point Data acquisition rate in Hertz.
-            header.AddRange(BitConverter.GetBytes(Required.Point.Rate));
+            header.AddRange(BitConverter.GetBytes((ushort)c3dObject.AnalogFramePerFrame));
+            //11 - 12   float32 3D Point Data acquisition rate in Hertz.
+            header.AddRange(BitConverter.GetBytes(c3dObject.Rate));
             //13 - 149  — 	Not used.
             for (int i = 0; i < 137; i++)
             {
@@ -53,15 +44,15 @@ namespace SHARP3D.Serialization
             //150     uint16 Indicates support for 2 or 4 - character Header Event labels.
             header.AddRange(BitConverter.GetBytes((ushort)12345));
             //151     uint16  Number of Header Events(0 - 18).
-            header.AddRange(BitConverter.GetBytes((ushort)HeaderEvents.Length));
+            header.AddRange(BitConverter.GetBytes((ushort)c3dObject.Events.HeaderEvents.Count));
             //152 	— 	Not used.
             header.AddRange(BitConverter.GetBytes((ushort)0));
             //153 - 188     float32     Header Event times in seconds.
             for (int i = 0; i < 18; i++)
             {
-                if (i < HeaderEvents.Length)
+                if (i < c3dObject.Events.HeaderEvents.Count)
                 {
-                    header.AddRange(BitConverter.GetBytes(HeaderEvents[i].EventTime));
+                    header.AddRange(BitConverter.GetBytes(c3dObject.Events.HeaderEvents[i].EventTime));
                 }
                 else
                 {
@@ -71,9 +62,9 @@ namespace SHARP3D.Serialization
             //189 - 197     uint8   Header Event flag(0x00 = ON, 0x01 = OFF).
             for (int i = 0; i < 18; i++)
             {
-                if (i < HeaderEvents.Length)
+                if (i < c3dObject.Events.HeaderEvents.Count)
                 {
-                    header.Add((byte)HeaderEvents[i].DisplayFlag);
+                    header.Add((byte)c3dObject.Events.HeaderEvents[i].DisplayFlag);
                 }
                 else
                 {
@@ -87,9 +78,9 @@ namespace SHARP3D.Serialization
             {
                 // If the header event support 4 character but the label is less
                 // We add two null character
-                if (i < HeaderEvents.Length)
+                if (i < c3dObject.Events.HeaderEvents.Count)
                 {
-                    string label = HeaderEvents[i].EventLabel;
+                    string label = c3dObject.Events.HeaderEvents[i].EventLabel;
                     if (label.Length > 4)
                     {
                         label = label.Substring(0, 4);
