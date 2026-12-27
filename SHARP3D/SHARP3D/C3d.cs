@@ -96,45 +96,32 @@ namespace SHARP3D
             }
         }
 
-
         public void ChangeAnalogGeneralScale(float generalScale)
         {
-            foreach (C3dAnalogChannel channel in Data.Analogs)
+            for(int idChannel = 0; idChannel < Data.Analogs.Count; idChannel++)
             {
-                for (int i = 0; i < channel.Data.Count; i++)
-                {
-                    channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
-                }
+                Data.Analogs[idChannel].GeneralScale = generalScale;
             }
 
-            for (int idPlate = 0; idPlate < Data.Forceplates.Length; idPlate++)
+            for (int idPlate = 0; idPlate < Data.Forceplates.Count; idPlate++)
             {
-                foreach (C3dAnalogChannel channel in Data.Forceplates[idPlate].Channels)
+                for(int idChannel = 0; idChannel < Data.Forceplates[idPlate].Channels.Count; idChannel++)
                 {
-                    for (int i = 0; i < channel.Data.Length; i++)
-                    {
-                        channel.Data[i] = channel.Data[i] / Required.Analog.GeneralScale * generalScale;
-                    }
+                    Data.Forceplates[idPlate].Channels[idChannel].GeneralScale = generalScale;
                 }
             }
-
-            Required.Analog.GeneralScale = generalScale;
         }
+
+        
 
         public void AddAnalogChannel(C3dAnalogChannel channelToAdd)
         {
-            foreach (C3dAnalogChannel channel in Analogs)
+            if (!IsAnalogLabelUnique(channelToAdd.Label))
             {
-                if (channel.Label == channelToAdd.Label)
-                {
-                    throw new ArgumentException($"There is already an analog channel with label {channelToAdd.Label}. Labels must be uniques");
-                }
+                throw new ArgumentException($"There is already an analog channel with label {channelToAdd.Label}. Labels must be uniques");
             }
-            List<C3dAnalogChannel> analogChannels = Analogs.ToList();
-            analogChannels.Add(channelToAdd);
-            Analogs = analogChannels.ToArray();
+            Data.Analogs.Add(channelToAdd);
         }
-
         public void DeleteAnalogChannels(int[] channels)
         {
             var toRemove = new HashSet<int>(channels);
@@ -148,18 +135,15 @@ namespace SHARP3D
 
         public void DeleteAnalogChannels(string[] channelLabels)
         {
-            List<int> channels = new List<int>();
+            ArgumentNullException.ThrowIfNull(channelLabels);
 
-            for (int idChannel = 0; idChannel < Analogs.Length; idChannel++)
+            var wanted = new HashSet<string>(channelLabels, StringComparer.Ordinal);
+            var channels = new List<int>();
+
+            for (int i = 0; i < Data.Analogs.Count; i++)
             {
-                foreach (string label in channelLabels)
-                {
-                    if (Analogs[idChannel].Label == label)
-                    {
-                        channels.Add(idChannel);
-                        continue;
-                    }
-                }
+                if (wanted.Contains(Data.Analogs[i].Label))
+                    channels.Add(i);
             }
 
             DeleteAnalogChannels(channels.ToArray());
@@ -169,6 +153,10 @@ namespace SHARP3D
         {
             foreach (C3dAnalogChannel channel in forceplateToAdd.Channels)
             {
+                if (!IsAnalogLabelUnique(channel.Label))
+                {
+                    throw new ArgumentException($"There is already an analog channel with label {channel.Label}. Labels must be uniques");
+                }
                 foreach (C3dAnalogChannel channel2 in forceplateToAdd.Channels)
                 {
                     if (channel.Label == channel2.Label)
@@ -177,70 +165,57 @@ namespace SHARP3D
                     }
                 }
             }
-            List<C3dForceplate> forceplates = Forceplates.ToList();
-            forceplates.Add(forceplateToAdd);
-            Forceplates = forceplates.ToArray();
+            Data.Forceplates.Add(forceplateToAdd);
+
         }
 
         public void DeleteForceplates(int[] idPlates)
         {
-            List<C3dForceplate> newForceplate = new List<C3dForceplate> { };
+            var toRemove = new HashSet<int>(idPlates);
+            Data.Forceplates = Data.Forceplates.Where((_, i) => !toRemove.Contains(i)).ToList();
+        }
 
-            for (int idPlate = 0; idPlate < Forceplates.Length; idPlate++)
-            {
-                if (!idPlates.Contains(idPlate))
-                {
-                    newForceplate.Add(Forceplates[idPlate]);
-                }
-            }
-            Forceplates = newForceplate.ToArray();
+        public void DeleteForceplates(List<int> idPlates)
+        {
+            DeleteForceplates(idPlates.ToArray());
         }
 
         public void AddTrajectory(C3dTrajectory trajectoryToAdd)
         {
-            foreach (C3dTrajectory trajectory in Points)
+            
+            if (!IsPointLabelUnique(trajectoryToAdd.Label))
             {
-                if (trajectory.Label == trajectoryToAdd.Label)
-                {
-                    throw new ArgumentException($"There is already a 3D point trajectory with label {trajectory.Label}. Labels must be uniques");
-                }
+                throw new ArgumentException($"There is already a 3D point trajectory with label {trajectoryToAdd.Label}. Labels must be uniques");
             }
-            List<C3dTrajectory> points = Points.ToList();
-            points.Add(trajectoryToAdd);
-            Points = points.ToArray();
+
+            Data.Points.Add(trajectoryToAdd);
         }
 
         public void DeleteTrajectories(string[] trajectoriesLabels)
         {
-            List<int> trajectories = new List<int>();
+            ArgumentNullException.ThrowIfNull(trajectoriesLabels);
 
-            for (int idTraj = 0; idTraj < Points.Length; idTraj++)
+            var wanted = new HashSet<string>(trajectoriesLabels, StringComparer.Ordinal);
+            var channels = new List<int>();
+
+            for (int i = 0; i < Data.Points.Count; i++)
             {
-                foreach (string label in trajectoriesLabels)
-                {
-                    if (Points[idTraj].Label == label)
-                    {
-                        trajectories.Add(idTraj);
-                        continue;
-                    }
-                }
+                if (wanted.Contains(Data.Points[i].Label))
+                    channels.Add(i);
             }
 
-            DeleteTrajectories(trajectories.ToArray());
+            DeleteTrajectories(channels.ToArray());
         }
 
-        public void DeleteTrajectories(int[] trajectories)
+        public void DeleteTrajectories(int[] idTrajectories)
         {
-            List<C3dTrajectory> newPoints = new List<C3dTrajectory> { };
+            var toRemove = new HashSet<int>(idTrajectories);
+            Data.Points = Data.Points.Where((_, i) => !toRemove.Contains(i)).ToList();
+        }
 
-            for (int idTraj = 0; idTraj < Points.Length; idTraj++)
-            {
-                if (!trajectories.Contains(idTraj))
-                {
-                    newPoints.Add(Points[idTraj]);
-                }
-            }
-            Points = newPoints.ToArray();
+        public void DeleteTrajectories(List<int> idTrajectories)
+        {
+            DeleteTrajectories(idTrajectories.ToArray());
         }
 
         // TODO
@@ -264,6 +239,41 @@ namespace SHARP3D
             {
                 fs.Close();
             }
+        }
+
+        private bool IsAnalogLabelUnique(string label)
+        {
+            for (int idChannel = 0; idChannel < Data.Analogs.Count; idChannel++)
+            {
+                if (Data.Analogs[idChannel].Label == label)
+                {
+                    return false;
+                }
+            }
+
+            for (int idPlate = 0; idPlate < Data.Forceplates.Count; idPlate++)
+            {
+                for (int idChannel = 0; idChannel < Data.Forceplates[idPlate].Channels.Count; idChannel++)
+                {
+                    if (Data.Forceplates[idPlate].Channels[idChannel].Label == label)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        private bool IsPointLabelUnique(string label)
+        {
+            for (int idTraj = 0; idTraj < Data.Points.Count; idTraj++)
+            {
+                if (Data.Points[idTraj].Label == label)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

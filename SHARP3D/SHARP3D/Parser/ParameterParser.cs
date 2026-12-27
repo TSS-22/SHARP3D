@@ -485,9 +485,6 @@ namespace SHARP3D.Parser
             }
             fileForceplate.Zero = forceplateZero;
 
-            
-
-
             return fileForceplate;
         }
 
