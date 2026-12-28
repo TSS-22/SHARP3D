@@ -4,11 +4,7 @@ using SHARP3D.IO;
 using SHARP3D.IO.Header;
 using SHARP3D.IO.Parameter.General;
 using SHARP3D.Utils.Enum;
-using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("SHARP3D.Test")]
-[assembly: InternalsVisibleTo("SHARP3D.Explorer")] // To remove for production
-// TODO : attention I made poor choice in the visibility of function. Will need to sort that out for the first release
 namespace SHARP3D
 {
     /// <summary>
