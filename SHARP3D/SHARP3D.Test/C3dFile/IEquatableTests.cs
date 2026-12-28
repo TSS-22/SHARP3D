@@ -180,7 +180,7 @@ namespace SHARP3D.Test.Tests
         {
             C3dFileHeader header1 = new C3dFileHeader
             {
-                Events = new C3dHeaderEvent[]
+                Events = new List<C3dHeaderEvent>
                 {
                     new C3dHeaderEvent()
                 }
@@ -188,7 +188,7 @@ namespace SHARP3D.Test.Tests
 
             C3dFileHeader header2 = new C3dFileHeader
             {
-                Events = new C3dHeaderEvent[]
+                Events = new List<C3dHeaderEvent>
                 {
                     new C3dHeaderEvent
                     {
