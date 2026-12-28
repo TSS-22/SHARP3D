@@ -44,7 +44,7 @@ namespace SHARP3D.Serialization
             // For each Groups
             for (int idGroup = 0; idGroup < c3dObject.Parameters.Groups.Count; idGroup++)
             {
-                parametersBytes.AddRange(GroupToBinary());
+                parametersBytes.AddRange(GroupToBinary(c3dObject.Parameters.Groups[idGroup]), idGroup);
 
                 // Check if groups is one of the constant group that we manage externally
                 // if yes, sort that here
@@ -86,20 +86,21 @@ namespace SHARP3D.Serialization
             return parametersBytes.ToArray();
         }
 
-        private static byte[] GroupToBinary()
+        private static byte[] GroupToBinary(C3dParameterGroup group, int idGroup)
         {
+            List<byte> groupByte = new List<byte>();
             ////////////////////////////////
             // GROUP
             // Name Length
-            parametersBytes.Add(c3dObject.Parameters.Groups[idGroup].Locked ?
-                (byte)-c3dObject.Parameters.Groups[idGroup].Name.Length : (byte)c3dObject.Parameters.Groups[idGroup].Name.Length
+            groupByte.Add(group.Locked ?
+                (byte)-group.Name.Length : (byte)group.Name.Length
                 );
 
             // ID
-            parametersBytes.Add((byte)-(idGroup + 1));
+            groupByte.Add((byte)-(idGroup + 1));
 
             //Name
-            parametersBytes.AddRange(Encoding.ASCII.GetBytes(c3dObject.Parameters.Groups[idGroup].Name));
+            groupByte.AddRange(Encoding.ASCII.GetBytes(group.Name));
 
             // Need to know the Description byte length to compute the value of 
             // PointerToNext
@@ -107,13 +108,15 @@ namespace SHARP3D.Serialization
             // :O)
 
             // Description
-            byte[] groupDescription = Encoding.UTF8.GetBytes(c3dObject.Parameters.Groups[idGroup].Description);
+            byte[] groupDescription = Encoding.UTF8.GetBytes(group.Description);
             // Description length
             byte groupDescriptionLength = (byte)groupDescription.Length;
             //Pointer to next
-            parametersBytes.AddRange(BitConverter.GetBytes((short)(2 + 1 + groupDescription.Length)));
-            parametersBytes.Add(groupDescriptionLength);
-            parametersBytes.AddRange(groupDescription);
+            groupByte.AddRange(BitConverter.GetBytes((short)(2 + 1 + groupDescription.Length)));
+            groupByte.Add(groupDescriptionLength);
+            groupByte.AddRange(groupDescription);
+
+            return groupByte.ToArray();
         }
 
         private static byte[] ManagedAnalogToBinary()
