@@ -214,6 +214,6 @@ namespace SHARP3D.Test.Utils
         [Fact]
         public void ToInt_UnknownProcessor_Throws()
             => Assert.Throws<UnknownProcessorTypeException>(
-                () => C3dBytesConvertor.ToInt(TestBytesInt_LittleEndian, ProcessorType.UNKOWN));
+                () => C3dBytesConvertor.ToInt(TestBytesInt_LittleEndian, ProcessorType.UNKNOWN));
     }
 }

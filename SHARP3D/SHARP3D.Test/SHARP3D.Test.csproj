@@ -40,11 +40,4 @@
 	<ProjectReference Include="..\SHARP3D\SHARP3D.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Decoder\" />
-    <Folder Include="Encoder\" />
-    <Folder Include="Model\" />
-    <Folder Include="Parser\" />
-  </ItemGroup>
-
 </Project>
