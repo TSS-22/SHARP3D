@@ -3,6 +3,7 @@ using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System.Text;
+using System.Threading.Channels;
 
 namespace SHARP3D.Serialization
 {
@@ -44,7 +45,7 @@ namespace SHARP3D.Serialization
             // For each Groups
             for (int idGroup = 0; idGroup < c3dObject.Parameters.Groups.Count; idGroup++)
             {
-                parametersBytes.AddRange(GroupToBinary(c3dObject.Parameters.Groups[idGroup]), idGroup);
+                parametersBytes.AddRange(GroupToBinary(idGroup, c3dObject.Parameters.Groups[idGroup]));
 
                 // Check if groups is one of the constant group that we manage externally
                 // if yes, sort that here
@@ -86,21 +87,22 @@ namespace SHARP3D.Serialization
             return parametersBytes.ToArray();
         }
 
-        private static byte[] GroupToBinary(C3dParameterGroup group, int idGroup)
+        private static byte[] GroupToBinary(int idGroup, C3dParameterGroup group)
         {
             List<byte> groupByte = new List<byte>();
             ////////////////////////////////
             // GROUP
             // Name Length
+            byte[] nameByte = Encoding.ASCII.GetBytes(group.Name);
             groupByte.Add(group.Locked ?
-                (byte)-group.Name.Length : (byte)group.Name.Length
+                (byte)-nameByte.Length : (byte)nameByte.Length
                 );
 
             // ID
             groupByte.Add((byte)-(idGroup + 1));
 
             //Name
-            groupByte.AddRange(Encoding.ASCII.GetBytes(group.Name));
+            groupByte.AddRange(nameByte);
 
             // Need to know the Description byte length to compute the value of 
             // PointerToNext
@@ -119,7 +121,17 @@ namespace SHARP3D.Serialization
             return groupByte.ToArray();
         }
 
-        private static byte[] ManagedAnalogToBinary(C3d c3dObject)
+
+        private static bool HasNegative(C3d c3d)
+        {
+            foreach (var forceplate in c3d.Data.Forceplates)
+                foreach (var channel in forceplate.Channels)
+                    foreach (var value in channel.Data)
+                        if (value < 0) return true;
+            return false;
+        }
+
+        private static byte[] ManagedAnalogToBinary(int idGroup, C3d c3dObject)
         {
             List<byte> parametersBytes = new List<byte>();
             // Check if it is SIGNED or UNSIGNED
@@ -155,6 +167,7 @@ namespace SHARP3D.Serialization
                             }
                         }
                     }
+                    
                     if (isAnalogFormatSigned)
                     {
                         break;
@@ -162,42 +175,95 @@ namespace SHARP3D.Serialization
                 }
             }
             ////////////////////////////////////
-            // ANALOG:BITS
             List<int> bitsValues = new List<int>();
+            List<string> analogDescriptions = new List<string>();
+            List<float> genScaleValues = new List<float>();
+            List<float> ratesValues = new List<float>();
+            int analogUsed = 0;
+            List<string> analogLabels = new List<string>();
+            List<string> analogUnits = new List<string>();
+
             foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
             {
                 bitsValues.Add(channel.Bits);
-            }
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                for (int i = 0; i < forceplate.Channels.Count; i++)
+                analogDescriptions.Add(channel.Description);
+                genScaleValues.Add(channel.GeneralScale);
+                ratesValues.Add(channel.Rate);
+                analogUsed++;
+                analogLabels.Add(channel.Label);
+                analogUnits.Add(channel.Units);
+
+                if (channel.Offset < 0)
                 {
-                    bitsValues.Add(forceplate.Channels[i].Bits);
+                    isAnalogFormatSigned = true;
                 }
+
             }
-            parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "BITS",
-                "Describes the analog data sample resolution in bits.",
-                bitsValues.Count != 0 ? (int)bitsValues.Average() : 12,
-                true
-            ));
-            ///////////////////////////////////
-            // ANALOG:DESCRIPTIONS[0-9]*
-            List<string> analogDescriptions = new List<string>();
-            // Start with the forceplate channels
             foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
             {
                 foreach (C3dAnalogChannel channel in forceplate.Channels)
                 {
+                    bitsValues.Add(channel.Bits);
                     analogDescriptions.Add(channel.Description);
+                    genScaleValues.Add(channel.GeneralScale);
+                    ratesValues.Add(channel.Rate);
+                    analogUsed++;
+                    analogLabels.Add(channel.Label);
+                    analogUnits.Add(channel.Units);
+
+                    if (channel.Offset < 0)
+                    {
+                        isAnalogFormatSigned = true;
+                    }
                 }
             }
-            // Get the rest of the channels
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                analogDescriptions.Add(channel.Description);
-            }
+
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "BITS",
+                    new int[] { bitsValues.Count != 0 ? (int)bitsValues.Average() : 12 },
+                    "Describes the analog data sample resolution in bits.",
+                    true
+                    )
+                )
+            );
+            // ANALOG:GEN_SCALE
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "GEN_SCALE",
+                    new float[] { genScaleValues.Count != 0 ? genScaleValues.Average() : 1, },
+                    "A universal common analog scaling factor for all analog channels.",
+                    true
+                    )
+                )
+            );
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                "RATE",
+                "Stores the sample rate at which the analog data was collected in samples per second.",
+                ratesValues.Count != 0 ? ratesValues.Average() : 0,
+                true
+            ));
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                "FORMAT",
+                "Specifies whether the integer Analog Data and associated integer values Parameters are stored as signed or unsigned 16-bit integer.",
+                isAnalogFormatSigned ? "SIGNED" : "UNSIGNED", // To help be compatible with old shit. Change that in the future
+                true
+                ));
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                "USED",
+                "Stores the number of analog channels that are contained within the C3D file.",
+                analogUsed,
+                true
+            ));
+            ///////////////////////////////////
+            // ANALOG:DESCRIPTIONS[0-9]*
 
             // Put the description array into 255 string batch
             List<string[]> finalAnalogDescription = new List<string[]>();
@@ -229,42 +295,10 @@ namespace SHARP3D.Serialization
             }
 
             //////////////////////////////////////
-            // ANALOG:GEN_SCALE
-            List<float> genScaleValues = new List<float>();
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                genScaleValues.Add(channel.GeneralScale);
-            }
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                for (int i = 0; i < forceplate.Channels.Count; i++)
-                {
-                    genScaleValues.Add(forceplate.Channels[i].GeneralScale);
-                }
-            }
-            parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "GEN_SCALE",
-                "A universal common analog scaling factor for all analog channels.",
-                genScaleValues.Count != 0 ? genScaleValues.Average() : 1,
-                true
-            ));
+            
             ////////////////////////////////////////
             // ANALOG:LABELS[0-9]*
-            List<string> analogLabels = new List<string>();
-            // Start with the forceplate channels
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                foreach (C3dAnalogChannel channel in forceplate.Channels)
-                {
-                    analogLabels.Add(channel.Label);
-                }
-            }
-            // Get the rest of the channels
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                analogLabels.Add(channel.Label);
-            }
+
 
             // Put the labels array into 255 batch
             List<string[]> finalAnalogLabels = new List<string[]>();
@@ -306,10 +340,7 @@ namespace SHARP3D.Serialization
             {
                 foreach (C3dAnalogChannel channel in forceplate.Channels)
                 {
-                    if (channel.Offset < 0)
-                    {
-                        isAnalogFormatSigned = true;
-                    }
+                    
                     bufferOffset.Add(channel.Offset);
                     counter++;
                     if (counter >= 255)
@@ -322,10 +353,6 @@ namespace SHARP3D.Serialization
             }
             foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
             {
-                if (channel.Offset < 0)
-                {
-                    isAnalogFormatSigned = true;
-                }
                 bufferOffset.Add(channel.Offset);
                 counter++;
                 if (counter >= 255)
@@ -349,38 +376,7 @@ namespace SHARP3D.Serialization
                     false
                     ));
             }
-
-            ///////////////////////////////
-            // ANALOG:RATE
-            List<float> ratesValues = new List<float>();
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                for (int i = 0; i < forceplate.Channels.Count; i++)
-                {
-                    if (forceplate.Channels[i].Rate < 0)
-                    {
-                        isAnalogFormatSigned = true;
-                    }
-                    ratesValues.Add(forceplate.Channels[i].Rate);
-                }
-            }
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                if (channel.Rate < 0)
-                {
-                    isAnalogFormatSigned = true;
-                }
-                ratesValues.Add(channel.Rate);
-            }
-
-            parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "RATE",
-                "Stores the sample rate at which the analog data was collected in samples per second.",
-                ratesValues.Count != 0 ? ratesValues.Average() : 0,
-                true
-            ));
-
+            
             /////////////////////////////////////
             // ANALOG:SCALE[0-9]*
             int counterScale = 0;
@@ -430,20 +426,8 @@ namespace SHARP3D.Serialization
 
             //////////////////////////////////////
             // ANALOG:UNITS[0-9]*
-            List<string> analogUnits = new List<string>();
-            // Start with the forceplate channels
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                foreach (C3dAnalogChannel channel in forceplate.Channels)
-                {
-                    analogUnits.Add(channel.Units);
-                }
-            }
-            // Get the rest of the channels
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                analogUnits.Add(channel.Units);
-            }
+            
+
 
             // Put the units array into 255 batch
             List<string[]> finalAnalogUnits = new List<string[]>();
@@ -474,38 +458,6 @@ namespace SHARP3D.Serialization
                 finalAnalogUnits[i]
                 ));
             }
-
-            ////////////////////////////////////
-            // ANALOG:FORMAT                    
-            parametersBytes.AddRange(ParameterMonoStringToBinary(
-                idGroup,
-                "FORMAT",
-                "Specifies whether the integer Analog Data and associated integer values Parameters are stored as signed or unsigned 16-bit integer.",
-                isAnalogFormatSigned ? "SIGNED" : "UNSIGNED", // To help be compatible with old shit. Change that in the future
-                true
-                ));
-
-            /////////////////////////////////////////
-            // ANALOG:USED
-            int analogUsed = 0;
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                for (int i = 0; i < forceplate.Channels.Count; i++)
-                {
-                    analogUsed++;
-                }
-            }
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                analogUsed++;
-            }
-            parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "USED",
-                "Stores the number of analog channels that are contained within the C3D file.",
-                analogUsed,
-                true
-            ));
 
             return parametersBytes.ToArray();
         }
