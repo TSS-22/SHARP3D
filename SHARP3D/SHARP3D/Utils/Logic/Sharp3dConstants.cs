@@ -19,7 +19,7 @@ namespace SHARP3D.Utils.Logic
 
         internal static readonly Dictionary<ForceplateType, int> ForceplateChannelNumber = new Dictionary<ForceplateType, int>
             {
-                { ForceplateType.UNKOWN, 0 },
+                { ForceplateType.UNKNOWN, 0 },
                 { ForceplateType.TYPE_1, 6 },
                 { ForceplateType.TYPE_2, 6 },
                 { ForceplateType.TYPE_3, 8 },

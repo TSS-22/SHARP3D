@@ -2,7 +2,7 @@
 {
     public enum C3dSoftware
     {
-        UNKOWN = 0,
+        UNKNOWN = 0,
         CODAMOTION = 1,
         COMETA_SYSTEMS = 2,
         INNOVATIVE_SPORTS_TRAINING = 3,

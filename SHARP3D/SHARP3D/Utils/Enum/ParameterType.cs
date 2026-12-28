@@ -11,7 +11,7 @@
         /// <summary>
         /// Represents an unknown or unsupported parameter type.
         /// </summary>
-        UNKOWN = -1,
+        UNKNOWN = -1,
 
         /// <summary>
         /// Represents a required parameter that must be present in the C3D file.

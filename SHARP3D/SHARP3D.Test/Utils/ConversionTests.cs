@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace SHARP3D.Test.Utils
+﻿namespace SHARP3D.Test.Utils
 {
     public class ConversionTests
     {

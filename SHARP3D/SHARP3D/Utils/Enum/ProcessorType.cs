@@ -20,7 +20,7 @@ namespace SHARP3D.Utils.Enum
         /// <summary>
         /// Represents an unknown value with a numeric value of 255.
         /// </summary>
-        UNKOWN = 255,
+        UNKNOWN = 255,
     }
 
     /// <summary>
@@ -34,7 +34,7 @@ namespace SHARP3D.Utils.Enum
         public static byte ToByte(this ProcessorType processor) => (byte)processor;
 
         /// <summary>
-        /// Converts an <see cref="int"/> to <see cref="ProcessorType"/>; if value is not linked to a recognized processor type, it is affected to <see cref="ProcessorType.UNKOWN"/>.
+        /// Converts an <see cref="int"/> to <see cref="ProcessorType"/>; if value is not linked to a recognized processor type, it is affected to <see cref="ProcessorType.UNKNOWN"/>.
         /// </summary>
         public static ProcessorType FromInt(int value)
         {
@@ -43,15 +43,15 @@ namespace SHARP3D.Utils.Enum
                 case 84: return ProcessorType.INTEL;
                 case 85: return ProcessorType.DEC;
                 case 86: return ProcessorType.SIG_MIPS;
-                default: return ProcessorType.UNKOWN;
+                default: return ProcessorType.UNKNOWN;
             }
         }
 
         /// <summary>
-        /// Converts a <see cref="byte"/> to <see cref="ProcessorType"/>; If CPU architecture is not linked to a recognized processor type, it is affected to <see cref="ProcessorType.UNKOWN"/>.
+        /// Converts a <see cref="byte"/> to <see cref="ProcessorType"/>; If CPU architecture is not linked to a recognized processor type, it is affected to <see cref="ProcessorType.UNKNOWN"/>.
         /// </summary>
         /// <param name="value">The byte value to convert.</param>
-        /// <returns>A <see cref="ProcessorType"/> corresponding to the provided byte value, or <see cref="ProcessorType.UNKOWN"/> if the value does not match any known processor type.</returns>
+        /// <returns>A <see cref="ProcessorType"/> corresponding to the provided byte value, or <see cref="ProcessorType.UNKNOWN"/> if the value does not match any known processor type.</returns>
         public static ProcessorType FromByte(byte value)
         {
             switch (value)
@@ -59,7 +59,7 @@ namespace SHARP3D.Utils.Enum
                 case 84: return ProcessorType.INTEL;
                 case 85: return ProcessorType.DEC;
                 case 86: return ProcessorType.SIG_MIPS;
-                default: return ProcessorType.UNKOWN;
+                default: return ProcessorType.UNKNOWN;
             }
         }
 

@@ -29,7 +29,7 @@
         /// force of force plate 1). Defaults to a placeholder value when
         /// the source file provides no label.
         /// </summary>
-        public string Label = "Unkown";
+        public string Label = "UNKNOWN";
 
         /// <summary>
         /// The ANALOG:DESCRIPTION of the channel, or a placeholder text

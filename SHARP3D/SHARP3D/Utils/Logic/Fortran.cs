@@ -1,111 +1,65 @@
 ﻿using SHARP3D.Utils.Enum;
 namespace SHARP3D.Utils.Logic
+
+
 {
-    /// <summary>
-    /// Provides utility methods for converting Fortran-style vectors to C# matrices.
-    /// </summary>
-    /// <remarks>
-    /// This class handles the conversion of Fortran-style column-major vectors to C# row-major matrices.
-    /// </remarks>
     internal class Fortran
     {
-        /// <summary>
-        /// Converts a Fortran-style vector to a C# multi-dimensional matrix.
-        /// </summary>
-        /// <typeparam name="T">The type of elements in the matrix.</typeparam>
-        /// <param name="vector">The byte array representing the Fortran-style vector.</param>
-        /// <param name="dimensions">The dimensions of the resulting matrix.</param>
-        /// <param name="dataTypeFile">The data type of the elements in the vector.</param>
-        /// <param name="processor">The processor type used for data conversion (required for INT16 and FLOAT32 data types).</param>
-        /// <returns>A multi-dimensional array representing the matrix.</returns>
-        /// <exception cref="ArgumentException">
-        /// Thrown when:
-        /// <list type="bullet">
-        ///   <item>The data vector is empty.</item>
-        ///   <item>The data vector length doesn't match the expected size based on dimensions and data type.</item>
-        ///   <item>The dimensions array is empty or invalid.</item>
-        ///   <item>An unsupported data type is provided.</item>
-        ///   <item>The processor type is unknown for INT16 or FLOAT32 data types.</item>
-        /// </list>
-        /// </exception>
-        /// <example>
-        /// <code>
-        /// byte[] vector = new byte[] { 1, 0, 2, 0, 3, 0, 4, 0 };
-        /// int[] dimensions = new int[] { 2, 2 };
-        /// Array matrix = Fortran.VectorToMatrix&lt;short&gt;(vector, dimensions, C3dParameterDataType.INT16, ProcessorType.INTEL);
-        /// </code>
-        /// </example>
         internal static Array VectorToMatrix<T>(
-            byte[] vector,
-            int[] dimensions,
-            C3dParameterDataType dataTypeFile,
-            ProcessorType processor = ProcessorType.UNKOWN
-            )
+            byte[] vector, int[] dimensions, C3dParameterDataType dataType, ProcessorType processor = ProcessorType.UNKNOWN)
         {
-            int lengthData = dimensions.Aggregate((acc, val) => acc * val) * Math.Abs((int)dataTypeFile);
-            if (vector.Length == 0)
-            {
-                throw new ArgumentException("Data vector can't be empty.");
-            }
-            if (vector.Length != lengthData)
-            {
-                throw new ArgumentException("Data vector length must be a multiple of data length.");
-            }
-            if (dimensions.Length < 1)
-            {
-                throw new ArgumentException("Dimensions must be greater than 0.");
-            }
-            if (processor == ProcessorType.UNKOWN && (dataTypeFile == C3dParameterDataType.INT16 || dataTypeFile == C3dParameterDataType.FLOAT32))
-            {
-                throw new ArgumentException("Choose supported processor to convert C3D binaries to INT16 or FLOAT32.");
-            }
+            ArgumentNullException.ThrowIfNull(vector);
+            ArgumentNullException.ThrowIfNull(dimensions);
+            if (dimensions.Length == 0) throw new ArgumentException("Dimensions can't be empty.", nameof(dimensions));
+            if (dimensions.Any(d => d <= 0)) throw new ArgumentException("Dimensions must be positive.", nameof(dimensions));
 
-            int elementSize = Math.Abs((int)dataTypeFile);
-            int totalElements = 1;
-            foreach (int dim in dimensions)
-                totalElements *= dim;
-            totalElements *= elementSize;
+            int elementSize = ElementSize(dataType);           // also rejects unsupported types
 
-            if (vector.Length != totalElements)
-                throw new ArgumentException("Vector length must match total elements in the matrix.");
-            
+            if (processor == ProcessorType.UNKNOWN &&
+                dataType is C3dParameterDataType.INT16 or C3dParameterDataType.UINT16 or C3dParameterDataType.FLOAT32)
+                throw new ArgumentException($"A processor byte order is required for {dataType}.", nameof(processor));
+
+            long expected = (long)elementSize * dimensions.Aggregate(1L, (a, d) => a * d);
+            if (vector.Length != expected)
+                throw new ArgumentException(
+                    $"Vector length {vector.Length} does not match dimensions x element size ({expected}).", nameof(vector));
+
             Array matrix = Array.CreateInstance(typeof(T), dimensions);
             int[] indices = new int[dimensions.Length];
-
-            for (int i = 0; i < vector.Length; i += elementSize)
+            for (int i = 0, n = 0; i < vector.Length; i += elementSize, n++)
             {
-                int remaining = i / elementSize; ;
-                // Reverse the order of dimensions for Fortran to C# conversion
+                int remaining = n;
                 for (int d = 0; d < dimensions.Length; d++)
                 {
                     indices[d] = remaining % dimensions[d];
                     remaining /= dimensions[d];
                 }
-                // Reverse the indices array to match C# row-major order
-                //Array.Reverse(indices);
-                switch (dataTypeFile)
-                {
-                    case C3dParameterDataType.CHAR:
-                        matrix.SetValue((char)vector[i], indices);
-                        break;
-                    case C3dParameterDataType.BYTE:
-                        matrix.SetValue(vector[i], indices);
-                        break;
-                    case C3dParameterDataType.INT16:
-                        matrix.SetValue(C3dBytesConvertor.ToInt(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
-                        break;
-                    case C3dParameterDataType.FLOAT32:
-                        matrix.SetValue(C3dBytesConvertor.ToFloat(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
-                        break;
-                    case C3dParameterDataType.UINT16:
-                        matrix.SetValue(C3dBytesConvertor.ToUInt(vector.Skip(i).Take(elementSize).ToArray(), processor), indices);
-                        break;
-                    default:
-                        throw new ArgumentException("Unsupported datatype.");
-                }
-                
+                matrix.SetValue(Convert(dataType, vector.AsSpan(i, elementSize), processor), indices);
             }
             return matrix;
         }
+
+        private static int ElementSize(C3dParameterDataType t) => t switch
+        {
+            C3dParameterDataType.CHAR => 1,
+            C3dParameterDataType.BYTE => 1,
+            C3dParameterDataType.INT16 => 2,
+            C3dParameterDataType.UINT16 => 2,
+            C3dParameterDataType.FLOAT32 => 4,
+            _ => throw new ArgumentException($"Unsupported data type {t}.", nameof(t)),
+        };
+
+        private static object Convert(
+            C3dParameterDataType type,
+            ReadOnlySpan<byte> slice,
+            ProcessorType processor) => type switch
+        {
+            C3dParameterDataType.CHAR => (char)slice[0],
+            C3dParameterDataType.BYTE => slice[0],
+            C3dParameterDataType.INT16 => C3dBytesConvertor.ToInt(slice.ToArray(), processor),
+            C3dParameterDataType.UINT16 => C3dBytesConvertor.ToUInt(slice.ToArray(), processor),
+            C3dParameterDataType.FLOAT32 => C3dBytesConvertor.ToFloat(slice.ToArray(), processor),
+            _ => throw new ArgumentException($"Unsupported data type {type}.", nameof(type)),
+        };
     }
 }

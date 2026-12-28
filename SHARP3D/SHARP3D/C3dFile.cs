@@ -72,7 +72,7 @@ namespace SHARP3D
                         Info.AnalogFormat = AnalogFormatFlag.UNSIGNED;
                         break;
                     default:
-                        Info.AnalogFormat = AnalogFormatFlag.UNKOWN;
+                        Info.AnalogFormat = AnalogFormatFlag.UNKNOWN;
                         break;
                 }
 

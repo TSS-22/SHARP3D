@@ -91,7 +91,7 @@ namespace SHARP3D.Model.Parameter
                 }
             }
 
-            Parameters.Add(new C3dParameter(Name, parameterName, data, isFortranOrdered, description));
+            Parameters.Add(new C3dParameter(Name, parameterName, data, description, locked, isFortranOrdered));
         }
 
     }

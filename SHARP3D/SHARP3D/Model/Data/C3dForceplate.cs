@@ -120,7 +120,7 @@ namespace SHARP3D.Model.Data
         /// number of channels and which quantities can be computed
         /// (see the class remarks for the per-type conventions).
         /// </summary>
-        public ForceplateType Type = ForceplateType.UNKOWN;
+        public ForceplateType Type = ForceplateType.UNKNOWN;
         /// <summary>
         /// The <c>FORCE_PLATFORM:ZERO</c> frame range: the inclusive frame
         /// interval during which the plate is unloaded, used to average a
@@ -260,7 +260,7 @@ namespace SHARP3D.Model.Data
                             offset[idChannel] = offset[idChannel] + Channels[idChannel].Data[idFrame];
                         }
                         break;
-                    // Unkown and unsupported plate, do nothing
+                    // UNKNOWN and unsupported plate, do nothing
                     default:
                         break;
                 }
@@ -305,7 +305,7 @@ namespace SHARP3D.Model.Data
         /// <remarks>
         /// The frame count is taken from the data length of the first
         /// channel; the zero offsets are computed once and reused for all
-        /// frames. If <see cref="Type"/> is <see cref="ForceplateType.UNKOWN"/>,
+        /// frames. If <see cref="Type"/> is <see cref="ForceplateType.UNKNOWN"/>,
         /// an empty result is returned without touching the channels. All
         /// quantities are expressed in the plate channel coordinate system,
         /// referenced to the center of the working surface (see
@@ -326,8 +326,8 @@ namespace SHARP3D.Model.Data
             Vector3 tempCop = new Vector3();
             Vector3 tempFreeMomentZ = new Vector3();
 
-            // If UNKOWN just return empty data
-            if (Type != ForceplateType.UNKOWN)
+            // If UNKNOWN just return empty data
+            if (Type != ForceplateType.UNKNOWN)
             {
                 for (int idFrame = 0; idFrame < Channels[0].Data.Count; idFrame++)
                 {
@@ -432,7 +432,7 @@ namespace SHARP3D.Model.Data
             Vector3 cop = Vector3.Zero;
             Vector3 freeMomentZ = Vector3.Zero;
 
-            if (Type != ForceplateType.UNKOWN)
+            if (Type != ForceplateType.UNKNOWN)
             {
                 if (Type == ForceplateType.TYPE_1)
                 {

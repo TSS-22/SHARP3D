@@ -38,7 +38,7 @@ namespace SHARP3D.Model.Data
         /// The <c>POINT:LABELS</c> entry of this trajectory: the marker
         /// name as declared in the file (e.g. "LASI", "RHEE").
         /// </summary>
-        public string Label = "Unkown";
+        public string Label = "UNKNOWN";
 
         /// <summary>
         /// The <c>POINT:DESCRIPTIONS</c> entry of this trajectory, or a

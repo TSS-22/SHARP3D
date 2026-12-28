@@ -313,7 +313,7 @@ namespace SHARP3D.Parser
                 }
                 else
                 {
-                    forceplateType[idFp] = ForceplateType.UNKOWN;
+                    forceplateType[idFp] = ForceplateType.UNKNOWN;
                 }
             }
             fileForceplate.Type = forceplateType;

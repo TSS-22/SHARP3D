@@ -29,7 +29,7 @@ namespace SHARP3D.Decoder
             return new C3dFileHeader
             {
                 PointerToParameterSection = (headerBinaries[0] - 1) * 512,
-                StorageFormat = Convert.ToChar(headerBinaries[1]) == 'P' ? StorageFormat.ORIGINAL : StorageFormat.UNKOWN,
+                StorageFormat = Convert.ToChar(headerBinaries[1]) == 'P' ? StorageFormat.ORIGINAL : StorageFormat.UNKNOWN,
                 MarkersPerFrame = C3dBytesConvertor.ToInt(headerBinaries.Skip(2).Take(2).ToArray(), processorType),
                 AnalogSamplesPerFrame = C3dBytesConvertor.ToUInt(headerBinaries.Skip(4).Take(2).ToArray(), processorType),
                 FirstFrameRawData = C3dBytesConvertor.ToInt(headerBinaries.Skip(6).Take(2).ToArray(), processorType),
