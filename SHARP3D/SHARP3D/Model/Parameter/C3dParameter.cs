@@ -145,9 +145,9 @@ namespace SHARP3D.Model.Parameter
             string group,
             string name,
             Array data,
-            bool isFortranOrdered = false,
             string description = "No Description provided.",
-            bool locked = false
+            bool locked = false,
+            bool isFortranOrdered = false
             )
         {
             // Group MUST be assigned before Name (the Name setter's
