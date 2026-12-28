@@ -3,7 +3,6 @@ using SHARP3D.Model.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System.Text;
-using System.Threading.Channels;
 
 namespace SHARP3D.Serialization
 {
@@ -51,15 +50,16 @@ namespace SHARP3D.Serialization
                 // if yes, sort that here
                 if (c3dObject.Parameters.Groups[idGroup].Name == "ANALOG")
                 {
-                    parametersBytes.AddRange(ManagedAnalogToBinary());
+                    parametersBytes.AddRange(ManagedAnalogToBinary(idGroup, c3dObject));
                 }
                 else if (c3dObject.Parameters.Groups[idGroup].Name == "FORCE_PLATFORM")
                 {
-                    parametersBytes.AddRange(ManagedForceplateToBinary());
+                    parametersBytes.AddRange(ManagedForceplateToBinary(idGroup, c3dObject));
                 }
                 else if (c3dObject.Parameters.Groups[idGroup].Name == "POINT")
                 {
-                    parametersBytes.AddRange(ManagedPointToBinary());
+                    idGroupPoint = idGroup;
+                    parametersBytes.AddRange(ManagedPointToBinary(idGroup, c3dObject));
                 }
                 else if (c3dObject.Parameters.Groups[idGroup].Name == "TRIAL")
                 {
@@ -122,12 +122,26 @@ namespace SHARP3D.Serialization
         }
 
 
-        private static bool HasNegative(C3d c3d)
+        private static bool IsAnalogSigned(C3d c3d)
         {
-            foreach (var forceplate in c3d.Data.Forceplates)
-                foreach (var channel in forceplate.Channels)
-                    foreach (var value in channel.Data)
+            foreach (C3dAnalogChannel channel in c3d.Data.Analogs)
+            {
+                foreach(float value in channel.Data)
+                {
+                    if (value < 0) return true;
+                }
+            }
+            foreach (C3dForceplate forceplate in c3d.Data.Forceplates)
+            {
+                foreach (C3dAnalogChannel channel in forceplate.Channels)
+                {
+                    foreach (float value in channel.Data)
+                    {
                         if (value < 0) return true;
+                    }       
+                }
+            }
+                
             return false;
         }
 
@@ -137,43 +151,8 @@ namespace SHARP3D.Serialization
             // Check if it is SIGNED or UNSIGNED
             // Need to assert the data too lol
             // What a beautiful file format that is C3D :O)
-            bool isAnalogFormatSigned = false;
+            bool isAnalogFormatSigned = IsAnalogSigned(c3dObject);
 
-            // Check if descaled analog data have value out of bound.
-            // Nice optimization, but can be fucked doing more at the time with yet another FUBAR Feature from C3D
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                foreach (float value in channel.Data)
-                {
-                    if (value < 0)
-                    {
-                        isAnalogFormatSigned = true;
-                        break;
-                    }
-                }
-            }
-            if (!isAnalogFormatSigned)
-            {
-                foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-                {
-                    foreach (C3dAnalogChannel channel in forceplate.Channels)
-                    {
-                        foreach (float value in channel.Data)
-                        {
-                            if (value < 0)
-                            {
-                                isAnalogFormatSigned = true;
-                                break;
-                            }
-                        }
-                    }
-                    
-                    if (isAnalogFormatSigned)
-                    {
-                        break;
-                    }
-                }
-            }
             ////////////////////////////////////
             List<int> bitsValues = new List<int>();
             List<string> analogDescriptions = new List<string>();
@@ -182,6 +161,8 @@ namespace SHARP3D.Serialization
             int analogUsed = 0;
             List<string> analogLabels = new List<string>();
             List<string> analogUnits = new List<string>();
+            List<int> analogOffset = new List<int>();
+            List<float> analogScale = new List<float>();
 
             foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
             {
@@ -192,6 +173,8 @@ namespace SHARP3D.Serialization
                 analogUsed++;
                 analogLabels.Add(channel.Label);
                 analogUnits.Add(channel.Units);
+                analogOffset.Add(channel.Offset);
+                analogScale.Add(channel.Scale);
 
                 if (channel.Offset < 0)
                 {
@@ -210,6 +193,8 @@ namespace SHARP3D.Serialization
                     analogUsed++;
                     analogLabels.Add(channel.Label);
                     analogUnits.Add(channel.Units);
+                    analogOffset.Add(channel.Offset);
+                    analogScale.Add(channel.Scale);
 
                     if (channel.Offset < 0)
                     {
@@ -217,7 +202,7 @@ namespace SHARP3D.Serialization
                     }
                 }
             }
-
+            // BITS
             parametersBytes.AddRange(ParameterToBinary(
                 idGroup,
                 new C3dParameter(
@@ -241,495 +226,320 @@ namespace SHARP3D.Serialization
                     )
                 )
             );
+            // RATE
             parametersBytes.AddRange(ParameterToBinary(
                 idGroup,
-                "RATE",
-                "Stores the sample rate at which the analog data was collected in samples per second.",
-                ratesValues.Count != 0 ? ratesValues.Average() : 0,
-                true
-            ));
-            parametersBytes.AddRange(ParameterToBinary(
-                idGroup,
-                "FORMAT",
-                "Specifies whether the integer Analog Data and associated integer values Parameters are stored as signed or unsigned 16-bit integer.",
-                isAnalogFormatSigned ? "SIGNED" : "UNSIGNED", // To help be compatible with old shit. Change that in the future
-                true
-                ));
-            parametersBytes.AddRange(ParameterToBinary(
-                idGroup,
-                "USED",
-                "Stores the number of analog channels that are contained within the C3D file.",
-                analogUsed,
-                true
-            ));
-            ///////////////////////////////////
-            // ANALOG:DESCRIPTIONS[0-9]*
-
-            // Put the description array into 255 string batch
-            List<string[]> finalAnalogDescription = new List<string[]>();
-            List<string> bufferAnalogDescriptions = new List<string>();
-            int counterAnalogDescription = 0;
-            for (int i = 0; i < analogDescriptions.Count; i++)
-            {
-                bufferAnalogDescriptions.Add(analogDescriptions[i]);
-                counterAnalogDescription++;
-
-                if (counterAnalogDescription >= 255
-                    || i == analogDescriptions.Count - 1 && bufferAnalogDescriptions.Count > 0
-                    )
-                {
-                    finalAnalogDescription.Add(bufferAnalogDescriptions.ToArray());
-                    bufferAnalogDescriptions = new List<string>();
-                    counterAnalogDescription = 0;
-                }
-            }
-
-            for (int i = 0; i < finalAnalogDescription.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter2DStringToBinary(
-                idGroup,
-                i == 0 ? "DESCRIPTIONS" : $"DESCRIPTIONS{i + 1}",
-                $"Stores documentation about each of the individual analog channels from analog channel id {i * 255}, to id{i * 255 + finalAnalogDescription[i].Length}.",
-                finalAnalogDescription[i]
-                ));
-            }
-
-            //////////////////////////////////////
-            
-            ////////////////////////////////////////
-            // ANALOG:LABELS[0-9]*
-
-
-            // Put the labels array into 255 batch
-            List<string[]> finalAnalogLabels = new List<string[]>();
-            List<string> bufferAnalogLabels = new List<string>();
-            int counterAnalogLabel = 0;
-            for (int i = 0; i < analogLabels.Count; i++)
-            {
-                bufferAnalogLabels.Add(analogLabels[i]);
-                counterAnalogLabel++;
-
-                if (counterAnalogLabel >= 255
-                    || i == analogLabels.Count - 1 && bufferAnalogLabels.Count > 0
-                    )
-                {
-                    finalAnalogLabels.Add(bufferAnalogLabels.ToArray());
-                    bufferAnalogLabels = new List<string>();
-                    counterAnalogLabel = 0;
-                }
-            }
-
-            for (int i = 0; i < finalAnalogLabels.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter2DStringToBinary(
-                idGroup,
-                i == 0 ? "LABELS" : $"LABELS{i + 1}",
-                $"Stores the unique labels of each of the individual analog channels from analog channel id {i * 255}, to id{i * 255 + finalAnalogLabels[i].Length}.",
-                finalAnalogLabels[i],
-                StringFormatting.ASCII
-                ));
-            }
-
-            ////////////////////////////////
-            // ANALOG:OFFSET[0-9]*
-            int counter = 0;
-            List<int[]> analogOffsetArrays = new List<int[]>();
-            List<int> bufferOffset = new List<int>();
-
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                foreach (C3dAnalogChannel channel in forceplate.Channels)
-                {
-                    
-                    bufferOffset.Add(channel.Offset);
-                    counter++;
-                    if (counter >= 255)
-                    {
-                        analogOffsetArrays.Add(bufferOffset.ToArray());
-                        bufferOffset = new List<int>();
-                        counter = 0;
-                    }
-                }
-            }
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                bufferOffset.Add(channel.Offset);
-                counter++;
-                if (counter >= 255)
-                {
-                    analogOffsetArrays.Add(bufferOffset.ToArray());
-                    bufferOffset = new List<int>();
-                    counter = 0;
-                }
-            }
-            if (bufferOffset.Count > 0)
-            {
-                analogOffsetArrays.Add(bufferOffset.ToArray());
-            }
-            for (int i = 0; i < analogOffsetArrays.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter1DArrayToBinary(
-                    idGroup,
-                    i == 0 ? "OFFSET" : $"OFFSET{i + 1}",
-                    $"Store array of integer values that are subtracted from each analog measurement before the individual ANALOG:SCALE scaling factors are applied. From analog channel id{i * 255}, to id {i * 255 + analogOffsetArrays[i].Length}.",
-                    analogOffsetArrays[i],
-                    false
-                    ));
-            }
-            
-            /////////////////////////////////////
-            // ANALOG:SCALE[0-9]*
-            int counterScale = 0;
-            List<float[]> analogScaleArrays = new List<float[]>();
-            List<float> bufferScale = new List<float>();
-
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                foreach (C3dAnalogChannel channel in forceplate.Channels)
-                {
-                    bufferScale.Add(channel.Scale);
-                    counterScale++;
-                    if (counterScale >= 255)
-                    {
-                        analogScaleArrays.Add(bufferScale.ToArray());
-                        bufferScale = new List<float>();
-                        counterScale = 0;
-                    }
-                }
-            }
-
-            foreach (C3dAnalogChannel channel in c3dObject.Data.Analogs)
-            {
-                bufferScale.Add(channel.Scale);
-                counterScale++;
-                if (counterScale >= 255)
-                {
-                    analogScaleArrays.Add(bufferScale.ToArray());
-                    bufferScale = new List<float>();
-                    counter = 0;
-                }
-            }
-            if (bufferScale.Count > 0)
-            {
-                analogScaleArrays.Add(bufferScale.ToArray());
-            }
-            for (int i = 0; i < analogScaleArrays.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter1DArrayToBinary(
-                    idGroup,
-                    i == 0 ? "SCALE" : $"SCALE{i + 1}",
-                    $"Stores array of floating-point values that are applied together with the ANALOG:GEN_SCALE parameter value to convert the analog data to physical world values.From analog channel id{i * 255}, to id {i * 255 + analogScaleArrays[i].Length}.",
-                    analogScaleArrays[i],
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "RATE",
+                    new float[] { ratesValues.Count != 0 ? ratesValues.Average() : 0, },
+                    "Stores the sample rate at which the analog data was collected in samples per second.",
                     true
-                    ));
-            }
-
-            //////////////////////////////////////
-            // ANALOG:UNITS[0-9]*
-            
-
-
-            // Put the units array into 255 batch
-            List<string[]> finalAnalogUnits = new List<string[]>();
-            List<string> bufferAnalogUnits = new List<string>();
-            int counterAnalogUnit = 0;
-            for (int i = 0; i < analogUnits.Count; i++)
-            {
-                bufferAnalogUnits.Add(analogUnits[i]);
-                counterAnalogUnit++;
-
-                if (counterAnalogUnit >= 255
-                    || i == analogUnits.Count - 1 && bufferAnalogUnits.Count > 0
-                    )
-                {
-
-                    finalAnalogUnits.Add(bufferAnalogUnits.ToArray());
-                    bufferAnalogUnits = new List<string>();
-                    counterAnalogUnit = 0;
-                }
-            }
-
-            for (int i = 0; i < finalAnalogUnits.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter2DStringToBinary(
+                    )    
+                )
+            );
+            // FORMAT
+            parametersBytes.AddRange(ParameterToBinary(
                 idGroup,
-                i == 0 ? "UNITS" : $"UNITS{i + 1}",
-                $"Stores the units of each of the individual analog channels from analog channel id {i * 255}, to id{i * 255 + finalAnalogUnits[i].Length}.",
-                finalAnalogUnits[i]
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "FORMAT",
+                    isAnalogFormatSigned ? "SIGNED".ToCharArray() : "UNSIGNED".ToCharArray(), // To help be compatible with old shit. Change that in the future
+                    "Specifies whether the integer Analog Data and associated integer values Parameters are stored as signed or unsigned 16-bit integer.",
+                    true
+                    )    
+                )
+            );
+            // USED
+            parametersBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "USED",
+                    new int[] { analogUsed },
+                    "Stores the number of analog channels that are contained within the C3D file.",
+                    true
+                    )
+                )
+            );
+            // UNITS
+            parametersBytes.AddRange(ChunkAndToByte<string>(
+                idGroup,
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "UNITS",
+                analogUnits,
+                "Stores the units of each of the individual analog channels. 255 channels per parameter's instance.",
+                false
                 ));
-            }
+            // DESCRIPTION
+            parametersBytes.AddRange(ChunkAndToByte<string>(
+                idGroup,
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "DESCRIPTIONS",
+                analogDescriptions,
+                "Stores description of each of the individual analog channels. 255 channels per parameter's instance.",
+                false
+                ));
+            // LABEL
+            parametersBytes.AddRange(ChunkAndToByte<string>(
+                idGroup,
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "LABELS",
+                analogLabels,
+                "Stores the unique labels of each of the individual analog channels. 255 channels per parameter's instance.",
+                false
+                ));
+            // OFFSET
+            parametersBytes.AddRange(ChunkAndToByte<int>(
+                idGroup,
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "OFFSET",
+                analogOffset,
+                "Stores the unique labels of each of the individual analog channels. 255 channels per parameter's instance.",
+                false
+                ));
+            // SCALE
+            parametersBytes.AddRange(ChunkAndToByte<float>(
+                idGroup,
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "SCALE",
+                analogScale,
+                "Stores array of floating-point values that are applied together with the ANALOG:GEN_SCALE parameter value to convert the analog data to physical world values. 255 channels per parameter's instance.",
+                false
+                ));
 
             return parametersBytes.ToArray();
         }
 
-        private static byte[] ManagedForceplateToBinary()
+        private static byte[] ManagedForceplateToBinary(int idGroup, C3d c3dObject)
         {
-            ////////////////////////////////////////
-            // FORCE_PLATFORM:USED
-            int forceplateUsed = 0;
-            foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-            {
-                forceplateUsed++;
-            }
-            parametersBytes.AddRange(ParameterScalarToBinary(
+            List<byte> parameterBytes = new List<byte>();
+
+            // USED
+            int forceplateUsed = c3dObject.Data.Forceplates.Count;
+            parameterBytes.AddRange(ParameterToBinary(
                 idGroup,
-                "USED",
-                "Stores the number of force plateform that are contained within the C3D file.",
-                forceplateUsed,
-                true
-            ));
-
-            /////////////////////////////////
-            // FORCE_PLATFORM:CAL_MATRIX
-            if (forceplateUsed != 0)
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "USED",
+                    new int[] { forceplateUsed },
+                    "Stores the number of force plateform that are contained within the C3D file.",
+                    true
+                    )
+                )
+            );
+            if (forceplateUsed <= 0)
             {
-                List<float[,]> calmatValues = new List<float[,]>();
-                foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-                {
-                    calmatValues.Add(forceplate.CalibrationMatrix);
-                }
-                parametersBytes.AddRange(Parameter3DArrayToBinary(
-                    idGroup,
-                    "CAL_MATRIX",
-                    "Stores the calibration matrix that enables software applications to correct for cross talk between outputs of the force platform.",
-                    calmatValues.ToArray(),
-                    false
-                    ));
-
-
-                /////////////////////////////////////
-                // FORCE_PLATFORM:CORNERS
-                List<float[,]> cornersValues = new List<float[,]>();
-                foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-                {
-                    float[,] tempCorner = new float[3, 4];
-                    for (int idCorner = 0; idCorner < 4; idCorner++)
-                    {
-                        for (int idAxis = 0; idAxis < 3; idAxis++)
-                        {
-                            tempCorner[idCorner, idAxis] = forceplate.Corners[idCorner][idAxis];
-                        }
-                    }
-                    cornersValues.Add(tempCorner);
-                }
-                parametersBytes.AddRange(Parameter3DArrayToBinary(
-                    idGroup,
-                    "CORNERS",
-                    "Stores the locations of the force platform corners in the reference coordinate system, measured in POINT:UNITS.",
-                    cornersValues.ToArray(),
-                    false
-                    ));
-                //////////////////////////////
-                // FORCE_PLATFORM:CHANNEL
-                int[,] forceplateChannelValues = new int[c3dObject.Data.Forceplates.Count, 8]; // We default to 8 values, without testing if TYPE-3 plates are present. it should work and is easier.
-                int idChannel = 0;
-                for (int i = 0; i < c3dObject.Data.Forceplates.Count; i++)
-                {
-                    for (int j = 0; j < c3dObject.Data.Forceplates[i].Channels.Count; j++)
-                    {
-                        forceplateChannelValues[i, j] = idChannel + 1; // Because C3D is 1 based index
-                        idChannel++;
-                    }
-                }
-                parametersBytes.AddRange(Parameter2DArrayToBinary(
-                    idGroup,
-                    "CHANNEL",
-                    "Stores which analog channels index contain specific force platform data.",
-                    forceplateChannelValues,
-                    false
-                    ));
-                ////////////////////////////////
-                // FORCE_PLATFORM:ORIGIN
-                float[,] originValues = new float[c3dObject.Data.Forceplates.Count, 3];
-                for (int i = 0; i < c3dObject.Data.Forceplates.Count; i++)
-                {
-                    for (int j = 0; j < 3; j++)
-                    {
-                        originValues[i, j] = c3dObject.Data.Forceplates[i].Origin[j];
-                    }
-                }
-                parametersBytes.AddRange(Parameter2DArrayToBinary(
-                    idGroup,
-                    "ORIGIN",
-                    "Stores the locations of the force platform corners in the reference coordinate system, measured in POINT:UNITS.",
-                    originValues,
-                    false
-                    ));
-                ///////////////////////////////////
-                // FORCE_PLATFORM:TYPE
-                List<int> typeForceplateValues = new List<int>();
-                foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-                {
-                    typeForceplateValues.Add((int)forceplate.Type);
-                }
-                parametersBytes.AddRange(Parameter1DArrayToBinary(
-                    idGroup,
-                    "TYPE",
-                    "Define the type of force platform output expected from each force platform.",
-                    typeForceplateValues.ToArray(),
-                    false
-                    ));
-
-                ///////////////////////////
-                // FORCE_PLATFORM:ZERO
-                int[] zeroValues = new int[2];
-                foreach (C3dForceplate forceplate in c3dObject.Data.Forceplates)
-                {
-                    zeroValues[0] = forceplate.Zero.Item1 + 1;
-                    zeroValues[1] = forceplate.Zero.Item2 + 1;
-                }
-                parametersBytes.AddRange(Parameter1DArrayToBinary(
-                    idGroup,
-                    "ZERO",
-                    "Specify the range of 3D data frame numbers that may be used to provide a baseline for the force platform measurements.",
-                    zeroValues,
-                    false
-                    ));
+                return parameterBytes.ToArray();
             }
+            // ZERO
+            int[] zeroValues = new int[2];
+            zeroValues[0] = c3dObject.Data.Forceplates[0].Zero.Item1 + 1;
+            zeroValues[1] = c3dObject.Data.Forceplates[0].Zero.Item2 + 1;
+            parameterBytes.AddRange(ParameterToBinary(
+                    idGroup,
+                    new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "ZERO",
+                        zeroValues,
+                        "Specify the range of 3D data frame numbers that may be used to provide a baseline for the force platform measurements.",
+                        false
+                    )
+                )
+            );
+            // Rest of the forceplate parameters
+            List<float[,]> calmatValues = new List<float[,]>();
+            List<float[,]> cornersValues = new List<float[,]>();
+            List<int> typeForceplateValues = new List<int>();
+
+            int[,] forceplateChannelValues = new int[c3dObject.Data.Forceplates.Count, 8]; // We default to 8 values, without testing if TYPE-3 plates are present. it should work and is easier.
+            int idChannel = 0;
+            float[,] originValues = new float[c3dObject.Data.Forceplates.Count, 3];
+
+            for (int i = 0; i < c3dObject.Data.Forceplates.Count; i++)
+            {
+                calmatValues.Add(c3dObject.Data.Forceplates[i].CalibrationMatrix);
+                typeForceplateValues.Add((int)c3dObject.Data.Forceplates[i].Type);
+
+                // Corners
+                float[,] tempCorner = new float[3, 4];
+                for (int idCorner = 0; idCorner < 4; idCorner++)
+                {
+                    for (int idAxis = 0; idAxis < 3; idAxis++)
+                    {
+                        tempCorner[idCorner, idAxis] = c3dObject.Data.Forceplates[i].Corners[idCorner][idAxis];
+                    }
+                }
+                cornersValues.Add(tempCorner);
+
+                // Channels
+                for (int j = 0; j < c3dObject.Data.Forceplates[i].Channels.Count; j++)
+                {
+                    forceplateChannelValues[i, j] = idChannel + 1; // Because C3D is 1 based index
+                    idChannel++;
+                }
+                // Origin
+                for (int j = 0; j < 3; j++)
+                {
+                    originValues[i, j] = c3dObject.Data.Forceplates[i].Origin[j];
+                }
+            }
+            // TYPE
+            parameterBytes.AddRange(ParameterToBinary(
+                    idGroup,
+                    new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "TYPE",
+                        typeForceplateValues.ToArray(),
+                        "Define the type of force platform output expected from each force platform.",
+                        false
+                    )                    
+                )
+            );
+            // CAL_MAT
+            parameterBytes.AddRange(ParameterToBinary(
+                    idGroup,
+                    new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "CAL_MATRIX",
+                        calmatValues.ToArray(),
+                        "Stores the calibration matrix that enables software applications to correct for cross talk between outputs of the force platform.",
+                        false
+                    )
+                )
+            );
+            // CORNERS
+            parameterBytes.AddRange(ParameterToBinary(
+                    idGroup,
+                    new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "CORNERS",
+                        cornersValues.ToArray(),
+                        "Stores the locations of the force platform corners in the reference coordinate system, measured in POINT:UNITS.",
+                        false
+                    )
+                )
+            );
+            // ORIGIN
+            parameterBytes.AddRange(ParameterToBinary(
+                   idGroup,
+                   new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "ORIGIN",
+                        originValues,
+                        "Stores the locations of the force platform origin in the forceplate coordinate system, measured in POINT:UNITS.",
+                        false
+                    )
+                )
+            );
+            // CHANNEL
+            parameterBytes.AddRange(ParameterToBinary(
+                    idGroup,
+                    new C3dParameter(
+                        c3dObject.Parameters.Groups[idGroup].Name,
+                        "CHANNEL",
+                        forceplateChannelValues,
+                    "Stores which analog channels index contain specific force platform data.",
+                        false
+                    )
+                )
+            );
+
+            return parameterBytes.ToArray();
         }
 
-        private static byte[] ManagedPointToBinary()
+        private static byte[] ManagedPointToBinary(int idGroup, C3d c3dObject)
         {
-            idGroupPoint = idGroup;
-            /////////////////////////////////////////////////
-            // POINT:DESCRIPTIONS[0-9]*
+            List<byte> parameterBytes = new List<byte>();
+
             List<string> pointDescriptions = new List<string>();
+            List<string> pointLabels = new List<string>();
 
             foreach (C3dTrajectory trajectory in c3dObject.Data.Points)
             {
                 pointDescriptions.Add(trajectory.Description);
-            }
-
-            // Put the description array into 255 batch mode
-            List<string[]> finalPointDescriptions = new List<string[]>();
-            List<string> bufferPointDescriptions = new List<string>();
-            int counterPointDescription = 0;
-            for (int i = 0; i < pointDescriptions.Count; i++)
-            {
-                bufferPointDescriptions.Add(pointDescriptions[i]);
-                counterPointDescription++;
-
-                if (counterPointDescription >= 255
-                    || i == pointDescriptions.Count - 1 && bufferPointDescriptions.Count > 0
-                    )
-                {
-                    finalPointDescriptions.Add(bufferPointDescriptions.ToArray());
-                    bufferPointDescriptions = new List<string>();
-                    counterPointDescription = 0;
-                }
-            }
-
-            for (int i = 0; i < finalPointDescriptions.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter2DStringToBinary(
-                idGroup,
-                i == 0 ? "DESCRIPTIONS" : $"DESCRIPTIONS{i + 1}",
-                $"Stores documentation about each of the individual 3D Point Trajectories from trajectory id {i * 255}, to id{i * 255 + finalPointDescriptions[i].Length}.",
-                finalPointDescriptions[i]
-                ));
-            }
-            ////////////////////////////////
-            // POINT:FRAMES
-            if (c3dObject.Frames > 65535)
-            {
-                parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "FRAMES",
-                "Stores the number of 3D data frames that are recorded in the C3D file.",
-                (float)c3dObject.Frames,
-                true
-            ));
-            }
-            else
-            {
-                parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "FRAMES",
-                "Stores the number of 3D data frames that are recorded in the C3D file.",
-                c3dObject.Frames,
-                true
-                ));
-            }
-
-            //////////////////////////////
-            // POINT:LABELS[0-9]*
-            List<string> pointLabels = new List<string>();
-            // Get the rest of the channels
-            foreach (C3dTrajectory trajectory in c3dObject.Data.Points)
-            {
                 pointLabels.Add(trajectory.Label);
             }
-
-            // Put the labels array into 255 batch mode
-            List<string[]> finalPointLabels = new List<string[]>();
-            List<string> bufferPointLabels = new List<string>();
-            int counterPointLabel = 0;
-            for (int i = 0; i < pointLabels.Count; i++)
-            {
-                bufferPointLabels.Add(pointLabels[i]);
-                counterPointLabel++;
-
-                if (counterPointLabel >= 255
-                    || i == pointLabels.Count - 1 && bufferPointLabels.Count > 0
-                    )
-                {
-
-                    finalPointLabels.Add(bufferPointLabels.ToArray());
-                    bufferPointLabels = new List<string>();
-                    counterPointLabel = 0;
-                }
-            }
-
-            for (int i = 0; i < finalPointLabels.Count; i++)
-            {
-                parametersBytes.AddRange(Parameter2DStringToBinary(
+            // LABEL
+            parameterBytes.AddRange(ChunkAndToByte<string>(
                 idGroup,
-                i == 0 ? "LABELS" : $"LABELS{i + 1}",
-                $"Stores the unique labels of each of the individual 3D Points Trajectories. From trajectory id {i * 255}, to id{i * 255 + finalPointLabels[i].Length}.",
-                finalPointLabels[i],
-                StringFormatting.ASCII
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "LABELS",
+                pointLabels,
+                "Stores the unique labels of each of the individual analog channels. 255 trajectories per parameter's instance.",
+                false
                 ));
-            }
-            // "LONG_FRAMES", Don't bother till I have the different save options
-            //////////////////////////////////
-            // POINT:RATE
-            parametersBytes.AddRange(ParameterScalarToBinary(
+            // POINT:DESCRIPTIONS[0-9]*
+            parameterBytes.AddRange(ChunkAndToByte<string>(
                 idGroup,
-                "RATE",
-                "Stores the 3D sample rate of the data contained within the C3D file in samples per second.",
-                c3dObject.Rate,
-                true
-            ));
-            ///////////////////////////////
-            // POINT:SCALE
-            parametersBytes.AddRange(ParameterScalarToBinary(
-                idGroup,
-                "SCALE",
-                "Stores the scaling factor that is applied to convert each of the signed integer 3D point values into the reference coordinate system values recorded by the POINT:UNITS parameter.",
-                c3dObject.GetScaleFactor(),
-                true
-            ));
-            //////////////////////////////
-            // POINT:UNITS
-            parametersBytes.AddRange(ParameterMonoStringToBinary(
-                idGroup,
-                "UNITS",
-                "four-character ASCII parameter that records the physical measurement environment used by the program that created the 3D Point data stored in the C3D file.",
-                c3dObject.Data.Points.Count > 0 ? c3dObject.Data.Points[0].Units : "mm",
-                true
+                c3dObject.Parameters.Groups[idGroup].Name,
+                "DESCRIPTIONS",
+                pointDescriptions,
+                "Stores the unique description of each of the individual trajectory. 255 trajectories per parameter's instance.",
+                false
                 ));
-            /////////////////////////////
-            // POINT:USED
-            parametersBytes.AddRange(ParameterToBinary(
+            // POINT:FRAMES
+            parameterBytes.AddRange(ParameterToBinary(
                 idGroup,
                 new C3dParameter(
-                c3dObject.Parameters.Groups[idGroup].Name,
-                "USED",
-                new int[] { c3dObject.Data.Points.Count },
-                "Stores number of 3D marker trajectories recorded within the C3D file.",
-                true
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "FRAMES",
+                    c3dObject.Frames > 65535? new float[] { c3dObject.Frames } : new int[] { c3dObject.Frames },
+                    "Stores the number of 3D data frames that are recorded in the C3D file.",
+                    true
+                    )
                 )
-            ));
+            );
+            // POINT:RATE
+            parameterBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "RATE",
+                    new float[] { c3dObject.Rate },
+                    "Stores the 3D sample rate of the data contained within the C3D file in samples per second.",
+                    true
+                    )
+                )
+            );
+            // POINT:SCALE
+            parameterBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "SCALE",
+                    new float[] { c3dObject.GetScaleFactor() },
+                    "Stores the scaling factor that is applied to convert each of the signed integer 3D point values into the reference coordinate system values recorded by the POINT:UNITS parameter.",
+                    true
+                    )
+                )
+            );
+            // POINT:UNITS
+            parameterBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "UNITS",
+                    c3dObject.Data.Points.Count > 0 ? c3dObject.Data.Points[0].Units.ToCharArray() : "mm".ToCharArray(),
+                    "Four-character ASCII parameter that records the physical measurement environment used by the program that created the 3D Point data stored in the C3D file.",
+                    true
+                    )
+                )
+            );
+            // POINT:USED
+            parameterBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    c3dObject.Parameters.Groups[idGroup].Name,
+                    "USED",
+                    new int[] { c3dObject.Data.Points.Count },
+                    "Stores number of 3D marker trajectories recorded within the C3D file.",
+                    true
+                    )
+                )
+            );
+
+            return parameterBytes.ToArray();
         }
 
         private static (byte[], int) DataStartToBinary(int idGroupPoint, int totalParameterByte)
@@ -774,6 +584,53 @@ namespace SHARP3D.Serialization
             parametersBytes.AddRange(Encoding.UTF8.GetBytes(datastartDescription));
 
             return (parametersBytes.ToArray(), datastartValue);
+        }
+
+        private static byte[] ChunkAndToByte<T>(
+            int idGroup,
+            string groupName,
+            string parameterName,
+            List<T> data,
+            string description,
+            bool locked = false
+
+            )
+        {
+            List<byte> parameterBytes = new List<byte>();
+
+            List<T[]> chunkedData = new List<T[]>();
+            List<T> bufferData = new List<T>();
+            int counterAnalogUnit = 0;
+            for (int i = 0; i < data.Count; i++)
+            {
+                bufferData.Add(data[i]);
+                counterAnalogUnit++;
+
+                if (counterAnalogUnit >= 255
+                    || i == data.Count - 1 && bufferData.Count > 0
+                    )
+                {
+
+                    chunkedData.Add(bufferData.ToArray());
+                    bufferData = new List<T>();
+                    counterAnalogUnit = 0;
+                }
+            }
+
+            for (int i = 0; i < chunkedData.Count; i++)
+            {
+                parameterBytes.AddRange(ParameterToBinary(
+                idGroup,
+                new C3dParameter(
+                    groupName,
+                    i == 0 ? parameterName : $"{parameterName}{i + 1}",
+                    chunkedData[i],
+                    description,
+                    locked
+                    )
+                ));
+            }
+            return parameterBytes.ToArray();
         }
 
         private static byte[] ParameterToBinary(
