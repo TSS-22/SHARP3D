@@ -119,8 +119,9 @@ namespace SHARP3D.Serialization
             return groupByte.ToArray();
         }
 
-        private static byte[] ManagedAnalogToBinary()
+        private static byte[] ManagedAnalogToBinary(C3d c3dObject)
         {
+            List<byte> parametersBytes = new List<byte>();
             // Check if it is SIGNED or UNSIGNED
             // Need to assert the data too lol
             // What a beautiful file format that is C3D :O)
@@ -505,6 +506,8 @@ namespace SHARP3D.Serialization
                 analogUsed,
                 true
             ));
+
+            return parametersBytes.ToArray();
         }
 
         private static byte[] ManagedForceplateToBinary()
