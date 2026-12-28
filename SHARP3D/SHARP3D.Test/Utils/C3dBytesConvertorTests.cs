@@ -156,7 +156,7 @@ namespace SHARP3D.Test.Utils
         [Theory]
         [MemberData(nameof(ToUInt_BytePatterns))]
         public void ToUInt_ReturnsUnsignedValue(uint expected, byte[] bytes, ProcessorType processor)
-            => Assert.Equal(expected, C3dBytesConvertor.ToUInt(bytes, processor));
+            => Assert.Equal(expected, (uint)C3dBytesConvertor.ToUInt(bytes, processor));
 
         // Same 16 bits decoded as signed vs unsigned differ by exactly 65536,
         // which pins the relationship between the two decoders.

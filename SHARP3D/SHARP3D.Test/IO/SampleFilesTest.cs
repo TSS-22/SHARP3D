@@ -69,7 +69,7 @@ namespace SHARP3D.Test.Tests
             BasicTestExpectedResults? expected =
                 JsonSerializer.Deserialize<BasicTestExpectedResults>(File.ReadAllText(jsonPath));
             Assert.NotNull(expected);
-            return expected!;
+            return (BasicTestExpectedResults)expected!;
         }
 
         // ------------------------------------------------------------------
@@ -81,7 +81,7 @@ namespace SHARP3D.Test.Tests
             // Order-insensitive: EZC3D emits empty groups that shift ordering.
             Assert.Equal(
                 (IEnumerable<string>)expected.GroupsParameter.OrderBy(g => g),
-                file.Parameters.ListGroups().OrderBy(g => g));
+                file.Parameters.GetTreeListGroups().OrderBy(g => g));
         }
 
         private static void AssertParametersMatch(BasicTestExpectedResults expected, C3dFile file)
@@ -91,10 +91,10 @@ namespace SHARP3D.Test.Tests
                 .OrderBy(p => p.Group)
                 .ToArray();
 
-            var actualPairs = file.Parameters.ListGroups()
+            var actualPairs = file.Parameters.GetTreeListGroups()
                 .Select((group, index) => (Group: group, Index: index))
                 .OrderBy(p => p.Group)
-                .Select(p => (p.Group, Parameters: file.Parameters.ListGroupParameters(p.Index)))
+                .Select(p => (p.Group, Parameters: file.Parameters.GetTreeListParametersFromGroup(p.Group)))
                 .ToArray();
 
             Assert.Equal(expectedPairs.Length, actualPairs.Length);
@@ -107,7 +107,7 @@ namespace SHARP3D.Test.Tests
                 // discarded; filter it on the actual side unless expected has it.
                 string[] expectedNames = expectedPairs[i].Parameters;
                 string[] actualNames = actualPairs[i].Parameters
-                    .Select(k => k.Item1)
+                    .Select(k => k)
                     .Where(name => name != "CAL_MATRIX" || expectedNames.Contains("CAL_MATRIX"))
                     .ToArray();
 
@@ -121,19 +121,19 @@ namespace SHARP3D.Test.Tests
             AssertFirstOrLastPoint(expected.PointLast0, file.Points[^1][0]);
         }
 
-        private static void AssertFirstOrLastPoint(double?[] expectedCoordinates, C3dFilePoint point)
+        private static void AssertFirstOrLastPoint(float?[] expectedCoordinates, C3dFilePoint point)
         {
             for (int i = 0; i < 3; i++)
             {
                 if (expectedCoordinates[i] is null)
                 {
                     // EZC3D reports the coordinate as invalid: ours must be too.
-                    Assert.False(point.Valid, $"Expected invalid point, got value {point.Point[i]}.");
+                    Assert.False(point.Valid, $"Expected invalid point, got value {point.Coordinate[i]}.");
                 }
                 else
                 {
                     Assert.True(point.Valid, "Expected a valid point, got an invalid one.");
-                    Assert.Equal((double)expectedCoordinates[i]!, point.Point[i], precision: 2);
+                    Assert.Equal((double)expectedCoordinates[i]!, point.Coordinate[i], precision: 2);
                 }
             }
         }
@@ -150,7 +150,7 @@ namespace SHARP3D.Test.Tests
             Assert.Equal(expected.AnalogFirst0, file.Analogs[0][0][0]);
             Assert.Equal(expected.AnalogLast0, file.Analogs[^1][^1][0]);
 
-            Assert.Equal(expected.AnalogFrames, file.Analogs.Count * file.Analogs[0].Length);
+            Assert.Equal(expected.AnalogFrames, file.Analogs.Count * file.Analogs[0].Count);
         }
 
         // ------------------------------------------------------------------
