@@ -58,7 +58,7 @@ namespace SHARP3D.Utils.Logic
         /// <exception cref="UnknownProcessorTypeException">The processor type is not recognised.</exception>
         public static short ToInt16(byte[] bytes, ProcessorType processor)
         {
-            ValidateBytes(bytes, 2);
+            //ValidateBytes(bytes, 2);
             return processor switch
             {
                 // 16-bit integers are little-endian for both Intel and DEC C3D files.
@@ -81,7 +81,7 @@ namespace SHARP3D.Utils.Logic
         /// <exception cref="UnknownProcessorTypeException">The processor type is not recognised.</exception>
         public static ushort ToUInt16(byte[] bytes, ProcessorType processor)
         {
-            ValidateBytes(bytes, 2);
+            //ValidateBytes(bytes, 2);
             return processor switch
             {
                 ProcessorType.INTEL or ProcessorType.DEC =>

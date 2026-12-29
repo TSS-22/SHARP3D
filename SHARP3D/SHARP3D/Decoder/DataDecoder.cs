@@ -27,9 +27,17 @@ namespace SHARP3D.Decoder
             // At the moment it is working good. Maybe it can help with some of the file that can't be recovered at the moment. This is not a priority
             c3dStream.Seek(pointerToDataSection, SeekOrigin.Begin);
             
-            List<List<C3dFilePoint>> points = new List<C3dFilePoint>[usedTrajectory].ToList();
-            List<List<long[]>> analogs = new List<long[]>[usedAnalog].ToList();
-            int maxAnalogSample = 0;
+            List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
+            for(int idTraj = 0; idTraj < usedTrajectory; idTraj++)
+            {
+                points.Add(new List<C3dFilePoint>());
+            }
+            List<List<long[]>> analogs = new List<List<long[]>>();
+            for (int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
+            {
+                analogs.Add(new List<long[]>());
+            }
+
             if(
                 dataType == C3dParameterDataType.INT16 ||
                 dataType == C3dParameterDataType.FLOAT32
@@ -58,7 +66,10 @@ namespace SHARP3D.Decoder
                         }
                         for(int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
                         {
-                            analogs[idAnalog].Add(frame.AnalogFrame[idAnalog]);
+                            for(int idAnalogFrame = 0; idAnalogFrame < frame.AnalogFrame.Count; idAnalogFrame++)
+                            {
+                                analogs[idAnalog].Add(frame.AnalogFrame[idAnalogFrame]);
+                            }
                         }
                         points.Add(frame.Item1);
                         analogs.Add(frame.Item2);
