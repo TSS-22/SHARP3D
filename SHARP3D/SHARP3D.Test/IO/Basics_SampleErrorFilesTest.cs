@@ -8,7 +8,7 @@ namespace SHARP3D.Test.Tests
     /// Every file must load, and the decoded frame counts must be internally
     /// consistent under one interpretation of the (possibly corrupt) header.
     /// </summary>
-    public class SampleErrorFilesTest
+    public class Basics_SampleErrorFilesTest
     {
         private const string ErrorFilesRoot = @"..\..\..\SampleErrorFiles";
 

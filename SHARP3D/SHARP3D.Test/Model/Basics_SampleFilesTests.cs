@@ -10,7 +10,7 @@ namespace SHARP3D.Test.C3dTests
     /// exported from EZC3D (JSON sidecars), for both the clean sample corpus and
     /// the deliberately corrupted one.
     /// </summary>
-    public class Basics
+    public class Basics_SampleFilesTests
     {
         private static readonly string SamplesRoot =
             Path.Combine("..", "..", "..", "SampleFiles");

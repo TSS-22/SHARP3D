@@ -9,7 +9,7 @@ namespace SHARP3D.Test.Tests
     /// values exported from EZC3D (JSON sidecar files), plus targeted regression tests
     /// for files with known quirks (floating frame counts, no analog section).
     /// </summary>
-    public class SampleFilesTest
+    public class Basics_SampleFilesTest
     {
         private const string SamplesRoot = @"..\..\..\SampleFiles";
 
