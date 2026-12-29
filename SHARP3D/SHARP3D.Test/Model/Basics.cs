@@ -1,5 +1,6 @@
 ﻿using SHARP3D.Test.ToolKit;
 using System.Collections.Concurrent;
+using System.Numerics;
 using System.Text.Json;
 
 namespace SHARP3D.Test.C3dTests
@@ -11,8 +12,10 @@ namespace SHARP3D.Test.C3dTests
     /// </summary>
     public class Basics
     {
-        private const string SamplesRoot = @"..\..\..\SampleFiles";
-        private const string ErrorFilesRoot = @"..\..\..\SampleErrorFiles";
+        private static readonly string SamplesRoot =
+            Path.Combine("..", "..", "..", "SampleFiles");
+        private static readonly string ErrorFilesRoot =
+            Path.Combine("..", "..", "..", "SampleErrorFiles");
 
         // Excluded from the corpus, with reasons so re-enabling is a decision:
         //  - Sample00\Advanced Realtime Tracking GmbH: TODO reason
@@ -20,33 +23,33 @@ namespace SHARP3D.Test.C3dTests
         //  - Sample31: TODO reason
         private static readonly string[] SampleFolders =
         {
-            $@"{SamplesRoot}\Sample00\Codamotion",
-            $@"{SamplesRoot}\Sample00\Cometa Systems",
-            $@"{SamplesRoot}\Sample00\Innovative Sports Training",
-            $@"{SamplesRoot}\Sample00\Motion Analysis Corporation",
-            $@"{SamplesRoot}\Sample00\NexGen Ergonomics",
-            $@"{SamplesRoot}\Sample00\Vicon Motion Systems",
-            $@"{SamplesRoot}\Sample01",
-            $@"{SamplesRoot}\Sample02",
-            $@"{SamplesRoot}\Sample03",
-            $@"{SamplesRoot}\Sample04",
-            $@"{SamplesRoot}\Sample05",
-            $@"{SamplesRoot}\Sample07",
-            $@"{SamplesRoot}\Sample08",
-            $@"{SamplesRoot}\Sample10",
-            $@"{SamplesRoot}\Sample12",
-            $@"{SamplesRoot}\Sample17",
-            $@"{SamplesRoot}\Sample22",
-            $@"{SamplesRoot}\Sample23",
-            $@"{SamplesRoot}\Sample26",
-            $@"{SamplesRoot}\Sample27",
-            $@"{SamplesRoot}\Sample28",
-            $@"{SamplesRoot}\Sample29",
-            $@"{SamplesRoot}\Sample30",
-            $@"{SamplesRoot}\Sample33",
-            $@"{SamplesRoot}\Sample35",
-            $@"{SamplesRoot}\Sample36",
-            $@"{SamplesRoot}\Sample37",
+            Path.Combine(SamplesRoot, "Sample00", "Codamotion"),
+            Path.Combine(SamplesRoot, "Sample00", "Cometa Systems"),
+            Path.Combine(SamplesRoot, "Sample00", "Innovative Sports Training"),
+            Path.Combine(SamplesRoot, "Sample00", "Motion Analysis Corporation"),
+            Path.Combine(SamplesRoot, "Sample00", "NexGen Ergonomics"),
+            Path.Combine(SamplesRoot, "Sample00", "Vicon Motion Systems"),
+            Path.Combine(SamplesRoot, "Sample01"),
+            Path.Combine(SamplesRoot, "Sample02"),
+            Path.Combine(SamplesRoot, "Sample03"),
+            Path.Combine(SamplesRoot, "Sample04"),
+            Path.Combine(SamplesRoot, "Sample05"),
+            Path.Combine(SamplesRoot, "Sample07"),
+            Path.Combine(SamplesRoot, "Sample08"),
+            Path.Combine(SamplesRoot, "Sample10"),
+            Path.Combine(SamplesRoot, "Sample12"),
+            Path.Combine(SamplesRoot, "Sample17"),
+            Path.Combine(SamplesRoot, "Sample22"),
+            Path.Combine(SamplesRoot, "Sample23"),
+            Path.Combine(SamplesRoot, "Sample26"),
+            Path.Combine(SamplesRoot, "Sample27"),
+            Path.Combine(SamplesRoot, "Sample28"),
+            Path.Combine(SamplesRoot, "Sample29"),
+            Path.Combine(SamplesRoot, "Sample30"),
+            Path.Combine(SamplesRoot, "Sample33"),
+            Path.Combine(SamplesRoot, "Sample35"),
+            Path.Combine(SamplesRoot, "Sample36"),
+            Path.Combine(SamplesRoot, "Sample37"),
         };
 
         // Error-corpus exclusions:
@@ -60,21 +63,43 @@ namespace SHARP3D.Test.C3dTests
         // ------------------------------------------------------------------
         // Data sources
         // ------------------------------------------------------------------
+        // Iterators, not properties: xUnit enumerates these at discovery time,
+        // so an eagerly-evaluated property that throws (missing folder, bad
+        // tool output) takes down the whole test class.
 
-        public static IEnumerable<object[]> Test_Basic_Data =>
-            SampleFolders
-                .SelectMany(TestingTools.GetJsonAndC3dFileList)
-                .Select(pair => new object[] { pair.jsonFile, pair.c3dFile });
+        public static IEnumerable<object[]> Test_Basic_Data()
+        {
+            foreach (string folder in SampleFolders)
+            {
+                foreach (var pair in TestingTools.GetJsonAndC3dFileList(folder))
+                {
+                    yield return new object[] { pair.jsonFile, pair.c3dFile };
+                }
+            }
+        }
 
-        public static IEnumerable<object[]> Data_Full =>
-            SampleFolders
-                .SelectMany(folder => Directory.GetFiles(folder, "*.c3d"))
-                .Select(file => new object[] { file });
+        public static IEnumerable<object[]> Data_Full()
+        {
+            foreach (string folder in SampleFolders)
+            {
+                foreach (string file in Directory.GetFiles(folder, "*.c3d"))
+                {
+                    yield return new object[] { file };
+                }
+            }
+        }
 
-        public static IEnumerable<object[]> DataError_Full =>
-            ActiveErrorSamples
-                .SelectMany(number => Directory.GetFiles($@"{ErrorFilesRoot}\Sample{number}", "*.c3d"))
-                .Select(file => new object[] { file });
+        public static IEnumerable<object[]> DataError_Full()
+        {
+            foreach (int number in ActiveErrorSamples)
+            {
+                string folder = Path.Combine(ErrorFilesRoot, $"Sample{number}");
+                foreach (string file in Directory.GetFiles(folder, "*.c3d"))
+                {
+                    yield return new object[] { file };
+                }
+            }
+        }
 
         // ------------------------------------------------------------------
         // Loading (cached: each file is parsed once per test run; the C3d
@@ -93,7 +118,7 @@ namespace SHARP3D.Test.C3dTests
         [Fact]
         public void C3d_FromSampleFile_Constructs()
         {
-            C3d c3d = new C3d(@"..\..\..\SampleFiles\Sample01\Eb015pi.c3d");
+            C3d c3d = new C3d(Path.Combine(SamplesRoot, "Sample01", "Eb015pi.c3d"));
             Assert.NotNull(c3d);
         }
 
@@ -116,22 +141,33 @@ namespace SHARP3D.Test.C3dTests
 
             if (c3d.Data.Points.Count == 0)
             {
-                Assert.Equal(0, expected!.PointFrames);
+                Assert.Equal(0, expected!.Value.PointFrames);
                 return;
             }
 
             // Frame count: the first trajectory's Point matrix is [frame, coordinate].
-            int frameCount = c3d.Data.Points[0].Point.GetLength(0);
-            Assert.Equal(expected!.PointFrames, frameCount);
+            int frameCount = c3d.Frames;
+            Assert.Equal(expected!.Value.PointFrames, frameCount);
+            Assert.True(frameCount > 0,
+                "File has trajectories but zero frames; cannot index the last frame.");
 
-            AssertPointCoordinates(expected.PointFirst0, PointRow(c3d.Data.Points[0].Point, 0), exact: true);
-            AssertPointCoordinates(expected.PointLast0, PointRow(c3d.Data.Points[0].Point, frameCount - 1), exact: false);
+            Assert.NotNull(expected.Value.PointFirst0);
+            AssertPointCoordinates(
+                expected.Value.PointFirst0,
+                c3d.Data.Points[0].Data[0].HasValue ? PointRow(c3d.Data.Points[0].Data[0]!.Value.Coordinate) : new float?[] { null, null, null },
+                exact: true);
+
+            Assert.NotNull(expected.Value.PointLast0);
+            AssertPointCoordinates(
+                expected.Value.PointLast0,
+                c3d.Data.Points[0].Data[0].HasValue ? PointRow(c3d.Data.Points[0].Data[0]!.Value.Coordinate) : new float?[] { null, null, null },
+                exact: false);
 
             // New assertion, assumption to verify: every analog channel stores the
             // full analog timeline, so its length IS the total analog sample count.
             if (c3d.Data.Analogs.Count != 0)
             {
-                Assert.Equal(expected.AnalogFrames, c3d.Data.Analogs[0].Data.Count);
+                Assert.Equal(expected.Value.AnalogFrames, c3d.Data.Analogs[0].Data.Count);
             }
         }
 
@@ -149,16 +185,19 @@ namespace SHARP3D.Test.C3dTests
         // Helpers
         // ------------------------------------------------------------------
 
-        private static float?[] PointRow(float?[,] point, int frame) =>
-            new[] { point[frame, 0], point[frame, 1], point[frame, 2] };
+        private static float?[] PointRow(Vector3 coordinate) =>
+            new float?[] { coordinate.X, coordinate.Y, coordinate.Z };
 
         /// <summary>
         /// Per-coordinate comparison against the EZC3D export. EZC3D encodes an
         /// invalid coordinate either as null or as 0 in its JSON sidecars; we
         /// accept null for the former, and either null or exactly 0 for the latter.
         /// </summary>
-        private static void AssertPointCoordinates(double?[] expectedCoordinates, float?[] actualCoordinates, bool exact)
+        private static void AssertPointCoordinates(float?[] expectedCoordinates, float?[] actualCoordinates, bool exact)
         {
+            Assert.Equal(3, expectedCoordinates.Length);
+            Assert.Equal(3, actualCoordinates.Length);
+
             for (int i = 0; i < 3; i++)
             {
                 double? expectedValue = expectedCoordinates[i];
@@ -169,23 +208,27 @@ namespace SHARP3D.Test.C3dTests
                 {
                     Assert.False(actualValue.HasValue, $"Expected invalid {where}, got {actualValue}.");
                 }
-                else if (expectedValue == 0)
+                else if (expectedValue.Value == 0d)
                 {
                     // TODO: confirm the convention — if EZC3D's 0 always means
                     // "invalid", tighten this to null only and drop the == 0 arm.
-                    Assert.True(!actualValue.HasValue || actualValue == 0f,
+                    Assert.True(!actualValue.HasValue || actualValue.Value == 0f,
                         $"Expected invalid or zero {where}, got {actualValue}.");
                 }
                 else
                 {
                     Assert.True(actualValue.HasValue, $"Expected a valid {where}, got null.");
+
+                    // Widen float -> double explicitly instead of relying on
+                    // Assert.Equal's generic inference between double? and float?.
+                    double actual = actualValue!.Value;
                     if (exact)
                     {
-                        Assert.Equal(expectedValue, actualValue);
+                        Assert.Equal(expectedValue.Value, actual);
                     }
                     else
                     {
-                        Assert.Equal((double)actualValue!.Value, expectedValue.Value, precision: 2);
+                        Assert.Equal(expectedValue.Value, actual, precision: 2);
                     }
                 }
             }
