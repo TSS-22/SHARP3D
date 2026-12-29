@@ -1,7 +1,7 @@
 ﻿using SHARP3D.Utils.Abstractions;
 using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.IO.Parameter.General
+namespace SHARP3D.IO.Parameter
 {
     /// <summary>
     /// Represents a parameter in a C3D file, including its metadata, data type, dimensions, and data.
@@ -65,14 +65,6 @@ namespace SHARP3D.IO.Parameter.General
 
         /// <summary>
         /// <para>
-        /// Byte position: 3. Length: n
-        /// </para>
-        /// The name of the parameter, in ASCII character.
-        /// </summary>
-        public string Name { get; set; }
-
-        /// <summary>
-        /// <para>
         /// Byte position: 3 + n. Length: 2
         /// </para>
         /// An unsigned integer pointer to the next parameter structure in the C3D file.
@@ -105,32 +97,13 @@ namespace SHARP3D.IO.Parameter.General
 
         /// <summary>
         /// <para>
-        /// Byte position: 3 + n + 4 + d. Length: t
-        /// </para>
-        /// The data associated with the parameter.
-        /// </summary>
-        public Array Data { get; set; }
-
-        /// <summary>
-        /// <para>
         /// Byte position: 3 + n + 4 + d + t. Length: 1
         /// </para>
         /// The length of the parameter's description.
         /// </summary>
         public int DescriptionLength { get; set; }
 
-        /// <summary>
-        /// <para>
-        /// Byte position: 3 + n + 4 + d + t + 1. Length: m
-        /// </para>
-        /// The description of the parameter.
-        /// </summary>
-        public string Description { get; set; }
-
-        /// <summary>
-        /// Indicates whether the parameter is locked.
-        /// </summary>
-        public bool Locked { get; set; }
+        public C3dFileParameter(): base() { }
 
         /// <summary>
         /// Determines whether the current <see cref="C3dFileParameter"/> instance is equal to another <see cref="C3dFileParameter"/> instance.
@@ -225,6 +198,12 @@ namespace SHARP3D.IO.Parameter.General
         /// <returns><c>true</c> if <paramref name="left"/> and <paramref name="right"/> are equal; otherwise, <c>false</c>.</returns>
         public static bool operator ==(C3dFileParameter? left, C3dFileParameter? right)
         {
+            if (ReferenceEquals(left, right))
+                return true;
+
+            if (left is null || right is null)
+                return false;
+
             return left.Equals(right);
         }
 
@@ -236,9 +215,8 @@ namespace SHARP3D.IO.Parameter.General
         /// <returns><c>true</c> if <paramref name="left"/> and <paramref name="right"/> are not equal; otherwise, <c>false</c>.</returns>
         public static bool operator !=(C3dFileParameter? left, C3dFileParameter? right)
         {
-            return !left.Equals(right);
+            return !(left == right);
         }
-
     }
 }
 

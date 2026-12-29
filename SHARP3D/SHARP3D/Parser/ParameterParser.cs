@@ -1,5 +1,5 @@
 ﻿using SHARP3D.Exceptions;
-using SHARP3D.IO.Parameter.General;
+using SHARP3D.IO.Parameter;
 using SHARP3D.IO.Parameter.Required;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;

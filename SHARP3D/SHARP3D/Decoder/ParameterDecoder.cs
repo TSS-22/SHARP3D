@@ -1,5 +1,5 @@
 ﻿using SHARP3D.Exceptions;
-using SHARP3D.IO.Parameter.General;
+using SHARP3D.IO.Parameter;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Logic;
 using System.Text;
@@ -108,8 +108,7 @@ namespace SHARP3D.Decoder
                             Description = description,
                             Locked = nameLength < 0 ? true : false,
                             Parameters = new List<C3dFileParameter> { }
-                        }
-                        );
+                        });
                 }
                 else // Parameter
                 {
@@ -371,9 +370,9 @@ namespace SHARP3D.Decoder
                 // If it doesn't exit, create it and give it the value SIGNED. 
                 // Will need to update the test
                 Array? analogFormatValue = groups
-                    .FirstOrDefault(g => g.Name?.Equals("analog", StringComparison.OrdinalIgnoreCase) == true)
+                    .FirstOrDefault(g => g.Name?.Equals("analog", StringComparison.OrdinalIgnoreCase) == true)!
                     .Parameters?
-                    .FirstOrDefault(p => p.Name?.Equals("format", StringComparison.OrdinalIgnoreCase) == true)
+                    .FirstOrDefault(p => p.Name?.Equals("format", StringComparison.OrdinalIgnoreCase) == true)?
                     .Data ?? null; // Fallback to null if Name is null
 
                 // Create place holder value for SIGNED and UNSIGNED

@@ -1,5 +1,5 @@
 ﻿using SHARP3D.IO.Header;
-using SHARP3D.IO.Parameter.General;
+using SHARP3D.IO.Parameter;
 using SHARP3D.Test.ToolKit;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Structure;

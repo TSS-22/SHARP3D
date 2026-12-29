@@ -6,7 +6,13 @@ namespace SHARP3D.Utils.Abstractions
         where TGroup : C3dGroupBase<TParam>
         where TParam : C3dParameterBase
     {
-        public List<TGroup> Groups { get; }
+        public List<TGroup> Groups { get; private set; } = new List<TGroup>();
+
+        protected C3dParameterSectionBase() { }
+        protected C3dParameterSectionBase(List<TGroup> groups)
+        {
+            Groups = groups;
+        }
 
         // ---------- Primitives: null = "not found". No exceptions. ----------
 

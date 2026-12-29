@@ -1,6 +1,6 @@
 ﻿using SHARP3D.Utils.Abstractions;
 
-namespace SHARP3D.IO.Parameter.General
+namespace SHARP3D.IO.Parameter
 {
     /// <summary>
     /// Represents a group of parameters in a C3D file, including metadata and a list of parameters.
@@ -63,14 +63,6 @@ namespace SHARP3D.IO.Parameter.General
 
         /// <summary>
         /// <para>
-        /// Byte position: 3. Length: n
-        /// </para>
-        /// The name of the group.
-        /// </summary>
-        public string Name { get; set; }
-
-        /// <summary>
-        /// <para>
         /// Byte position: 3 + n. Length: 2
         /// </para>
         /// A pointer to the next parameter group structure in the C3D file. It indicates the number of byte from the pointer position to the next data structure
@@ -96,20 +88,8 @@ namespace SHARP3D.IO.Parameter.General
         /// </remarks>
         public long ActualDescriptionLength { get; set; } // Because of UTF-8. TODO: Check if it is necessary to make the distinction.
 
-        /// <summary>
-        /// The description of the group.
-        /// </summary>
-        public string Description { get; set; }
+        public C3dFileParameterGroup(): base() { }
 
-        /// <summary>
-        /// Indicates whether the group is locked.
-        /// </summary>
-        public bool Locked { get; set; }
-
-        /// <summary>
-        /// The list of parameters contained in this group.
-        /// </summary>
-        public List<C3dFileParameter> Parameters { get; set; }
 
         /// <summary>
         /// Determines whether the current <see cref="C3dFileParameterGroup"/> instance is equal to another <see cref="C3dFileParameterGroup"/> instance.

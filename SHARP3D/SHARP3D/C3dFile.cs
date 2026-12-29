@@ -2,7 +2,7 @@
 using SHARP3D.Exceptions;
 using SHARP3D.IO;
 using SHARP3D.IO.Header;
-using SHARP3D.IO.Parameter.General;
+using SHARP3D.IO.Parameter;
 using SHARP3D.Utils.Enum;
 
 namespace SHARP3D
@@ -146,7 +146,7 @@ namespace SHARP3D
         internal int GetNumberOfFrame() {
             // As per page 93 and 94 of the C3D User Guide
             // LONG_FRAMES
-            int longFrameNumber = GetObjectToNumericValue(Parameters.TryGetParameter("point", "long_frames").Data?.GetValue(0));
+            int longFrameNumber = GetObjectToNumericValue(Parameters.TryGetParameter("point", "long_frames")?.Data?.GetValue(0) ?? 0);
             if (longFrameNumber > 0)
             {
                 return (int)longFrameNumber;

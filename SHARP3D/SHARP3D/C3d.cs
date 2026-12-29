@@ -46,7 +46,7 @@ namespace SHARP3D
             AnalogFramePerFrame = requiredParameterAnalog.AnalogframePerFrame;
 
 
-            Parameters = new C3dParameterSection(c3dFile.Parameters);
+            Parameters = new C3dParameterSection(C3dParameterSection.FromC3dFileParameterSection(c3dFile.Parameters));
 
             // Points
             if (c3dFile.Points.Count != 0)

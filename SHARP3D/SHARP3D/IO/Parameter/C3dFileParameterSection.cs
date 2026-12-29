@@ -1,6 +1,6 @@
 ﻿using SHARP3D.Utils.Abstractions;
 
-namespace SHARP3D.IO.Parameter.General
+namespace SHARP3D.IO.Parameter
 {
     /// <summary>
     /// References all the groups and parameters in a two-way dictionary for convenience.
@@ -10,21 +10,16 @@ namespace SHARP3D.IO.Parameter.General
     /// </remarks>
     public class C3dFileParameterSection : C3dParameterSectionBase<C3dFileParameterGroup, C3dFileParameter>
     {
-        public List<C3dFileParameterGroup> Groups { get; private set; } = new List<C3dFileParameterGroup> { };
-
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFileParameterSection"/> class.
         /// </summary>
-        public C3dFileParameterSection() { }
+        public C3dFileParameterSection(): base() { }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="C3dFileParameterSection"/> class using a list of <see cref="C3dFileParameterGroup"/>.
         /// </summary>
         /// <param name="c3dFileParameters">The list of <see cref="C3dFileParameterGroup"/> to populate the collection.</param>
-        public C3dFileParameterSection(List<C3dFileParameterGroup> c3dFileParameters)
-        {
-            Groups = c3dFileParameters;
-        }
+        public C3dFileParameterSection(List<C3dFileParameterGroup> groups): base(groups) { }
 
         public void AddGroup(
             sbyte nameLength,
@@ -52,8 +47,7 @@ namespace SHARP3D.IO.Parameter.General
                 Description = description,
                 Locked = locked,
                 Parameters = parameters ?? new List<C3dFileParameter>()
-            }
-            );
+            });
         }
     }
 }

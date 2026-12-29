@@ -20,7 +20,7 @@ namespace SHARP3D.Utils.Enum
         /// <summary>
         /// Represents an unknown value with a numeric value of 255.
         /// </summary>
-        UNKNOWN = 255,
+        UNKNOWN = 0,
     }
 
     /// <summary>

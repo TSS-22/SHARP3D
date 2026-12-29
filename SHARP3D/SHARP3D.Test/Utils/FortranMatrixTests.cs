@@ -181,7 +181,7 @@ namespace SHARP3D.Test.Utils
             byte[] bytes, int[] dimensions, C3dParameterDataType dataType, ProcessorType processor)
         {
             Assert.Throws<ArgumentException>(
-                () => Fortran.VectorToMatrix<float>(bytes, dimensions, dataType, processor));
+                () => Decode(bytes, dimensions, dataType, processor));
         }
     }
 }

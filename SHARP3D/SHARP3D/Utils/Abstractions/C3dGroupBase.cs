@@ -1,15 +1,58 @@
 ﻿using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace SHARP3D.Utils.Abstractions
 {
     public abstract class C3dGroupBase<TParam> where TParam : C3dParameterBase
     {
-        public string Name { get; }
-        public List<TParam> Parameters { get; }
+        private string _name = "UNKNOWN";
+
+        /// <summary>
+        /// <para>
+        /// Byte position: 3. Length: n
+        /// </para>
+        /// The name of the group.
+        /// </summary>
+        public string Name
+        {
+            get => _name; // Getter
+            set
+            {
+                // Custom logic in the setter
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    throw new ArgumentException("Group name cannot be null or whitespace.");
+                }
+                _name = value.ToUpper(); // Update the backing field
+            }
+        }
+
+        /// <summary>
+        /// The description of the group.
+        /// </summary>
+        public string Description { get; set; } = "No Description provided.";
+
+        /// <summary>
+        /// Indicates whether the group is locked.
+        /// </summary>
+        public bool Locked { get; set; } = false;
+
+        /// <summary>
+        /// The list of parameters contained in this group.
+        /// </summary>
+        public List<TParam> Parameters { get; set; } = new List<TParam>();
 
         // ---------- Primitives: null/false = "not found". No exceptions. ----------
+        public C3dGroupBase() { }
+        public C3dGroupBase(string name, string description, List<TParam>? parameters = null, bool locked = false)
+        {
+            Name = name.ToUpper();
+            Description = description;
+            if (parameters != null)
+            {
+                Parameters = parameters;
+            }
+        }
 
         public TParam? TryGetParameter(string name) =>
             Parameters.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));

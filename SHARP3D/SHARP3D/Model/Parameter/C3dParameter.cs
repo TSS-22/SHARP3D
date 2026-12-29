@@ -1,4 +1,4 @@
-﻿using SHARP3D.IO.Parameter.General;
+﻿using SHARP3D.IO.Parameter;
 using SHARP3D.Utils.Abstractions;
 using SHARP3D.Utils.Logic;
 using System.Text.RegularExpressions;
@@ -27,14 +27,13 @@ namespace SHARP3D.Model.Parameter
     /// </remarks>
     public class C3dParameter : C3dParameterBase
     {
+        private string _group {  get; set; }
         /// <summary>
         /// The name of the group this parameter belongs to (e.g. "POINT").
         /// Uppercased on construction; immutable for the lifetime of the
         /// parameter, since a parameter only ever lives in one group.
         /// </summary>
-        public string Group { get; }
-
-        private string _name = "UNKNOWN";
+        public string Group { get => _group; private set => value.ToUpper(); }
 
         /// <summary>
         /// The parameter name, uppercased on assignment.
@@ -44,9 +43,9 @@ namespace SHARP3D.Model.Parameter
         /// when it matches one of the reserved-parameter patterns defined
         /// for this parameter's <see cref="Group"/>.
         /// </exception>
-        public string Name
+        public override string Name
         {
-            get => _name;
+            get => base._name;
             set
             {
                 if (string.IsNullOrWhiteSpace(value))
@@ -71,14 +70,6 @@ namespace SHARP3D.Model.Parameter
         }
 
         /// <summary>
-        /// A human-readable description of the parameter's purpose.
-        /// Defaults to a placeholder when the file provides none.
-        /// </summary>
-        public string Description { get; set; } = "No Description provided.";
-
-        private Array _data = new int[] { };
-
-        /// <summary>
         /// The parameter's payload: an array of primitives or strings,
         /// of up to 7 dimensions (6 for string arrays, which gain one
         /// dimension when padded to chars), stored in Fortran
@@ -87,16 +78,16 @@ namespace SHARP3D.Model.Parameter
         /// <exception cref="ArgumentException">
         /// Thrown when <paramref name="value"/> is null or empty.
         /// </exception>
-        public Array Data
+        public override Array Data
         {
-            get => _data;
+            get => base._data;
             set
             {
                 if (value == null || value.Length == 0)
                 {
                     throw new ArgumentException("Parameter data cannot be empty or null.");
                 }
-                _data = value;
+                base._data = value;
             }
         }
 
@@ -107,12 +98,7 @@ namespace SHARP3D.Model.Parameter
         /// </summary>
         public int[] Dimensions => GetDimensions(_data);
 
-        /// <summary>
-        /// Whether this parameter is locked: C3D files mark certain
-        /// parameters as locked, meaning writers should treat them as
-        /// read-only.
-        /// </summary>
-        public bool Locked { get; set; } = false;
+        public C3dParameter() : base() { }
 
         /// <summary>
         /// Creates a parameter from raw values.
@@ -152,12 +138,12 @@ namespace SHARP3D.Model.Parameter
         {
             // Group MUST be assigned before Name (the Name setter's
             // reserved-parameter check depends on it).
-            Group = group.ToUpper();
-            Name = name; // the setter normalizes to uppercase
-            Description = description;
-            Locked = locked;
+            Group = group;
+            base.Name = name; // the setter normalizes to uppercase
+            base.Description = description;
+            base.Locked = locked;
 
-            InitializeData(data, isFortranOrdered);
+            base.Data = InitializeData(data, isFortranOrdered);
         }
 
         /// <summary>
@@ -175,18 +161,18 @@ namespace SHARP3D.Model.Parameter
         /// <paramref name="parameter"/>'s data exceeds the dimension limit
         /// or its base element type is neither primitive nor string.
         /// </exception>
-        public C3dParameter(string groupName, C3dFileParameter parameter)
+        public C3dParameter(string groupName, C3dFileParameter parameter, bool isFortranOrdered = true)
         {
             // Group MUST be assigned before Name (the Name setter's
             // reserved-parameter check depends on it).
-            Group = groupName.ToUpper();
-            Name = parameter.Name; // the setter normalizes to uppercase
-            Description = parameter.Description;
-            Locked = parameter.Locked;
+            Group = groupName;
+            base.Name = parameter.Name; // the setter normalizes to uppercase
+            base.Description = parameter.Description;
+            base.Locked = parameter.Locked;
 
             // The file-side array is already in file (column-major) order,
             // so no transposition is applied here.
-            InitializeData(parameter.Data, isFortranOrdered: true);
+            base.Data = InitializeData(parameter.Data, isFortranOrdered: true);
         }
 
         /// <summary>
@@ -206,7 +192,7 @@ namespace SHARP3D.Model.Parameter
         /// dimension when padded to chars), or has a base element type
         /// that is neither primitive nor string.
         /// </exception>
-        private void InitializeData(Array data, bool isFortranOrdered)
+        private Array InitializeData(Array data, bool isFortranOrdered)
         {
             if (data == null)
             {
@@ -233,11 +219,11 @@ namespace SHARP3D.Model.Parameter
                     throw new ArgumentException("C3d only support data array of up to 7 dimensions after padding strings to char.");
                 }
                 Array padded = StringArrayPadder.PadStringsToChar(data);
-                Data = isFortranOrdered ? padded : padded.ToFortranColumnMajor();
+                return isFortranOrdered ? padded : padded.ToFortranColumnMajor();
             }
             else
             {
-                Data = isFortranOrdered ? data : data.ToFortranColumnMajor();
+                return isFortranOrdered ? data : data.ToFortranColumnMajor();
             }
         }
 

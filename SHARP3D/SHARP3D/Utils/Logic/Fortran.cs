@@ -1,4 +1,5 @@
 ﻿using SHARP3D.Utils.Enum;
+using System.Reflection.Metadata.Ecma335;
 namespace SHARP3D.Utils.Logic
 
 
@@ -14,6 +15,11 @@ namespace SHARP3D.Utils.Logic
             if (dimensions.Any(d => d <= 0)) throw new ArgumentException("Dimensions must be positive.", nameof(dimensions));
 
             int elementSize = ElementSize(dataType);           // also rejects unsupported types
+            Type expectedType = ClrType(dataType);
+            if (typeof(T) != expectedType)
+                throw new ArgumentException(
+                    $"Type argument {typeof(T).Name} does not match C3D data type {dataType} (expected {expectedType.Name}).",
+                    nameof(T));
 
             if (processor == ProcessorType.UNKNOWN &&
                 dataType is C3dParameterDataType.INT16 or C3dParameterDataType.UINT16 or C3dParameterDataType.FLOAT32)
@@ -49,17 +55,36 @@ namespace SHARP3D.Utils.Logic
             _ => throw new ArgumentException($"Unsupported data type {t}.", nameof(t)),
         };
 
+        private static Type ClrType(C3dParameterDataType t) => t switch
+        {
+            C3dParameterDataType.CHAR => typeof(char),
+            C3dParameterDataType.BYTE => typeof(byte),
+            C3dParameterDataType.INT16 => typeof(int),
+            C3dParameterDataType.UINT16 => typeof(int),
+            C3dParameterDataType.FLOAT32 => typeof(float),
+            _ => throw new ArgumentException($"Unsupported data type {t}.", nameof(t)),
+        };
+
         private static object Convert(
             C3dParameterDataType type,
             ReadOnlySpan<byte> slice,
-            ProcessorType processor) => type switch
+            ProcessorType processor)
         {
-            C3dParameterDataType.CHAR => (char)slice[0],
-            C3dParameterDataType.BYTE => slice[0],
-            C3dParameterDataType.INT16 => C3dBytesConvertor.ToInt(slice.ToArray(), processor),
-            C3dParameterDataType.UINT16 => C3dBytesConvertor.ToUInt(slice.ToArray(), processor),
-            C3dParameterDataType.FLOAT32 => C3dBytesConvertor.ToFloat(slice.ToArray(), processor),
-            _ => throw new ArgumentException($"Unsupported data type {type}.", nameof(type)),
-        };
+            switch(type)
+            {
+                case C3dParameterDataType.CHAR:
+                    return (char)slice[0];
+                case C3dParameterDataType.BYTE:
+                    return slice[0];
+                case C3dParameterDataType.INT16:
+                    return C3dBytesConvertor.ToInt(slice.ToArray(), processor);
+                case C3dParameterDataType.UINT16:
+                    return C3dBytesConvertor.ToUInt(slice.ToArray(), processor);
+                case C3dParameterDataType.FLOAT32:
+                    return C3dBytesConvertor.ToFloat(slice.ToArray(), processor);
+                default:
+                    throw new ArgumentException($"Unsupported data type {type}.", nameof(type));
+            };
+        }
     }
 }

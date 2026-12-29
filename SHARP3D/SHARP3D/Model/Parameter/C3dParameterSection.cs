@@ -1,33 +1,26 @@
-﻿using SHARP3D.IO.Parameter.General;
+﻿using SHARP3D.IO.Parameter;
 using SHARP3D.Utils.Abstractions;
 
 namespace SHARP3D.Model.Parameter
 {
     public class C3dParameterSection: C3dParameterSectionBase<C3dParameterGroup, C3dParameter>
-    {
-        public List<C3dParameterGroup> Groups { get; private set; } = new List<C3dParameterGroup> { };
-        
-        public C3dParameterSection() { }
+    {        
+        public C3dParameterSection(): base() { }
 
-        public C3dParameterSection(List<C3dParameterGroup> parameterGroups)
-        {
-            Groups = parameterGroups;
-        }
+        public C3dParameterSection(List<C3dParameterGroup> groups) : base(groups) { }
 
-        public C3dParameterSection(C3dFileParameterSection fileParameter)
+        public static List<C3dParameterGroup> FromC3dFileParameterSection(C3dFileParameterSection c3dFileParameterSection)
         {
             List<C3dParameterGroup> groups = new List<C3dParameterGroup>();
-            foreach (C3dFileParameterGroup fileGroup in fileParameter.Groups)
+            foreach (C3dFileParameterGroup fileGroup in c3dFileParameterSection.Groups)
             {
-                groups.Add(new C3dParameterGroup(fileGroup));
+                groups.Add(C3dParameterGroup.FromC3dFileGroup(fileGroup));
             }
 
-            Groups = groups;
+            return groups;
         }
 
-        
-
-        public void AddGroup(string name, string description, List<C3dParameter>? parameters = null)
+        public void AddGroup(string name, string description, List<C3dParameter>? parameters = null, bool locked = false)
         {
             foreach (C3dParameterGroup group in Groups)
             {
@@ -37,7 +30,7 @@ namespace SHARP3D.Model.Parameter
                 }
             }
 
-            Groups.Add(new C3dParameterGroup(name, description, parameters));
+            Groups.Add(new C3dParameterGroup { Name = name, Description = description, Parameters = parameters, Locked = locked });
         }
     }
 }
