@@ -2,7 +2,7 @@
 using SHARP3D.Test.ToolKit;
 using System.Text.Json;
 
-namespace SHARP3D.Test.Tests
+namespace SHARP3D.Test.IO
 {
     /// <summary>
     /// Compares SHARP3D's parsing of every bundled sample file against the reference

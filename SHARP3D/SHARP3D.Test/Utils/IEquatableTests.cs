@@ -4,7 +4,7 @@ using SHARP3D.Test.ToolKit;
 using SHARP3D.Utils.Enum;
 using SHARP3D.Utils.Structure;
 
-namespace SHARP3D.Test.IO
+namespace SHARP3D.Test.Utils
 {
     public class IEquatableTests
     {

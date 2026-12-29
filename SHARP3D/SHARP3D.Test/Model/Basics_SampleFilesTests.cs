@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Numerics;
 using System.Text.Json;
 
-namespace SHARP3D.Test.C3dTests
+namespace SHARP3D.Test.Model
 {
     /// <summary>
     /// Compares the high-level <see cref="C3d"/> model against reference values

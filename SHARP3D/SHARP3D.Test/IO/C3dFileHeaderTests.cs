@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using SHARP3D.Utils.Enum;
 
-namespace SHARP3D.Test.Tests.BuilderTests.Header.TestSuite_01
+namespace SHARP3D.Test.IO
 {
     public class C3dFileHeaderTests
     {

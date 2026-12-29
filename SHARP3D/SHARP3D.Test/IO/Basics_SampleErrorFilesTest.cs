@@ -1,7 +1,7 @@
 ﻿using SHARP3D.Test.ToolKit;
 using System.Diagnostics;
 
-namespace SHARP3D.Test.Tests
+namespace SHARP3D.Test.IO
 {
     /// <summary>
     /// Regression tests over the deliberately corrupted sample corpus.

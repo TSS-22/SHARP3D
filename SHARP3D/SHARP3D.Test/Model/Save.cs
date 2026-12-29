@@ -3,7 +3,7 @@ using SHARP3D.Model.Data;
 using SHARP3D.Model.Parameter;
 using System.Collections.Concurrent;
 
-namespace SHARP3D.Test.C3dTests
+namespace SHARP3D.Test.Model
 {
     /// <summary>
     /// Save/round-trip tests: every sample file (clean and corrupted corpora) must
