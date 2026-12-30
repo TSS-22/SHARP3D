@@ -18,7 +18,7 @@ namespace SHARP3D.Test.IO
         private const int ParameterSectionPointerValue = 512;  // header byte 3, decoded to bytes
         private const int DataSectionPointerValue = 5120; // header word 9, decoded to bytes
         private const int MarkersPerFrame = 26;   // word 3
-        private const int AnalogSamplesPerFrame = 64;   // word 10 (see TODO on the test)
+        private const int AnalogFramePerDataFrame = 4;   // word 10 (see TODO on the test)
         private const float ScaleFactor = 0.0833333358f;  // words 7-8
         private const float Rate3dFrame = 50.0f;          // words 11-12
         private static readonly float[] EventTimes = { 2.720f, 5.400f, 7.320f };
@@ -90,7 +90,7 @@ namespace SHARP3D.Test.IO
         [Theory]
         [MemberData(nameof(Samples))]
         public void Header_AnalogFramePerDataFrame_MatchesSample(string path, ProcessorType _)
-            => Assert.Equal(AnalogSamplesPerFrame, Load(path).Header.AnalogFramePerDataFrame);
+            => Assert.Equal(AnalogFramePerDataFrame, Load(path).Header.AnalogFramePerDataFrame);
 
         [Theory]
         [MemberData(nameof(Samples))]
