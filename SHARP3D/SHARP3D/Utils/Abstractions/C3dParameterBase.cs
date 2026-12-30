@@ -43,7 +43,7 @@
         /// </para>
         /// The data associated with the parameter.
         /// </summary>
-        virtual public Array Data { get; set; }
+        virtual public Array Data { get => _data; set => _data = value; }
 
         protected C3dParameterBase() { }
     }

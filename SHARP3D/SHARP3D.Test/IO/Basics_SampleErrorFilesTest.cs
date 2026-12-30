@@ -62,7 +62,7 @@ namespace SHARP3D.Test.IO
             Assert.True(file.Points.Count != 0 || file.Analogs.Count != 0,
                 $"{filePath}: contains neither points nor analogs.");
 
-            int expectedFrames = framesSource switch
+            float expectedFrames = framesSource switch
             {
                 FrameCountSource.RawParameter => GetRawPointFrames(file),
                 FrameCountSource.Corrected => file.GetNumberOfFrame(),

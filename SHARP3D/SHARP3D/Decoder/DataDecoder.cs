@@ -15,7 +15,7 @@ namespace SHARP3D.Decoder
             ProcessorType processor,
             C3dParameterDataType dataType,
             int pointerToDataSection,
-            int framesNumber,
+            float framesNumber,
             int usedTrajectory,
             int usedAnalog,
             float pointScale,

@@ -57,7 +57,7 @@ namespace SHARP3D
                 // Setup to bring the values needed to get the data
                 // Carefull sometimes there are no analogs.
                 int analogChannelNumber = Parameters.TryGetParameter("analog", "used")?.Data?.GetValue(0) as int? ?? 0;
-                int frameNumber = GetNumberOfFrame();
+                float frameNumber = GetNumberOfFrame();
                 int analogFramePerFrame = ComputeAnalogFramesPerFrame(
                     Parameters.TryGetParameter("point", "rate")?.Data?.GetValue(0) as float? ?? 1.0f,
                     Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
@@ -147,13 +147,14 @@ namespace SHARP3D
         }
 
         // As per https://tss-22.github.io/SHARP3D/c3d_docs/appendix/3d-frame-count/reading.html#sharp3d-heuristic
-        internal int GetNumberOfFrame() {
+        internal float GetNumberOfFrame() {
             // As per page 93 and 94 of the C3D User Guide
             // LONG_FRAMES
-            int longFrameNumber = GetObjectToNumericValue(Parameters.TryGetParameter("point", "long_frames")?.Data?.GetValue(0) ?? 0);
+            //float longFrameNumber = GetObjectToNumericValue(Parameters.TryGetParameter("point", "long_frames")?.Data?.GetValue(0) ?? 0);
+            float longFrameNumber = Parameters.TryGetParameter("point", "long_frames")?.Data?.GetValue(0) as float? ?? 0.0f;
             if (longFrameNumber > 0)
             {
-                return (int)longFrameNumber;
+                return longFrameNumber;
             }
 
             // TRIAL
@@ -219,10 +220,24 @@ namespace SHARP3D
 
             // FRAMES
             // As per page 66 of the C3D User Guide
-            int frameNumber = (int)(
-                Parameters.TryGetParameter("point", "frames").Data?.GetValue(0) as int? ?? 
-                throw new C3dBadFormatingException("Impossible to find valid frame number. See https://tss-22.github.io/SHARP3D/c3d_docs/appendix/3d-frame-count/reading.html#sharp3d-heuristic for more details on our detection algorithm.")
-                );
+            float frameNumber = 0.0f;
+            C3dFileParameter? frameParameter = Parameters.TryGetParameter("point", "frames");
+            if (frameParameter == null ||
+                frameParameter.Data == null ||
+                frameParameter.Data.Length == 0 ||
+                frameParameter!.Data!.GetValue(0) == null
+                )
+            {
+                throw new C3dBadFormatingException("Impossible to find valid frame number. See https://tss-22.github.io/SHARP3D/c3d_docs/appendix/3d-frame-count/reading.html#sharp3d-heuristic for more details on our detection algorithm.");
+            }
+            else if (frameParameter!.Data!.GetValue(0)!.GetType() == typeof(int))
+            {
+                frameNumber = (float)Convert.ToInt32(frameParameter!.Data!.GetValue(0)!);
+            }
+            else if (frameParameter!.Data!.GetValue(0)!.GetType() == typeof(float))
+            {
+                frameNumber = Convert.ToSingle(frameParameter!.Data!.GetValue(0)!);
+            }
 
             return frameNumber;
         }
@@ -254,7 +269,7 @@ namespace SHARP3D
         /// Thrown if no value of POINT:USED is valid for the amount of frame in the file.
         /// </exception>
         internal int GetNumberMarkerPerFrame(
-            int frameNumber,
+            float frameNumber,
             int analogChannels,
             int analogSamplePerFrame,
             int headerPointUsed,
@@ -263,8 +278,8 @@ namespace SHARP3D
             long c3dStreamLength,
             C3dParameterDataType dataTypeFile) 
         {
-            long lengthFromHeader = frameNumber * (headerPointUsed * 4 + analogSamplePerFrame * analogChannels) * (int)dataTypeFile + pointerDataSection;
-            long lengthFromParameter = frameNumber * (parameterPointUsed * 4 + analogSamplePerFrame * analogChannels) * (int)dataTypeFile + pointerDataSection;
+            float lengthFromHeader = frameNumber * (headerPointUsed * 4 + analogSamplePerFrame * analogChannels) * (int)dataTypeFile + pointerDataSection;
+            float lengthFromParameter = frameNumber * (parameterPointUsed * 4 + analogSamplePerFrame * analogChannels) * (int)dataTypeFile + pointerDataSection;
             if (lengthFromHeader == lengthFromParameter || lengthFromHeader <= c3dStreamLength && lengthFromParameter > c3dStreamLength)
             {
                 return headerPointUsed;

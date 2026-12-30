@@ -17,7 +17,7 @@ namespace SHARP3D
         public string? FilePath = null;
 
         public float Rate = 0; // Mocap acquisition frequency
-        public int Frames = 0; // Number of point frames, as the analog is dependent on it even if there are no 3d data
+        public float Frames = 0; // Number of point frames, as the analog is dependent on it even if there are no 3d data
         public int MaximumInterpolationGap = 0; // it is in the spec, so we keep it.
         public int AnalogFramePerFrame = 0; // How many analog frame per data frame
 

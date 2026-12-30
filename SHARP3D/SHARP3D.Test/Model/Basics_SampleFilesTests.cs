@@ -146,7 +146,7 @@ namespace SHARP3D.Test.Model
             }
 
             // Frame count: the first trajectory's Point matrix is [frame, coordinate].
-            int frameCount = c3d.Frames;
+            float frameCount = c3d.Frames;
             Assert.Equal(expected!.Value.PointFrames, frameCount);
             Assert.True(frameCount > 0,
                 "File has trajectories but zero frames; cannot index the last frame.");

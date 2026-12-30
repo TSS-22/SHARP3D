@@ -547,7 +547,7 @@ namespace SHARP3D.Parser
             filePoint.Used = c3dFile.Points.Count;
             filePoint.Labels = GetXParameters(c3dFile, filePoint.Used, "point", "labels");
             filePoint.Descriptions = GetXParameters(c3dFile, filePoint.Used, "point", "descriptions");
-            filePoint.Frames = c3dFile.Points.Count > 0 ? c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
+            filePoint.Frames = c3dFile.Points.Count > 0.0f ? (float)c3dFile.Points[0].Count : c3dFile.GetNumberOfFrame();
 
             char[]? tempUnits = c3dFile.Parameters.TryGetParameter("point", "units")?.Data as char[];
             if (tempUnits == null)

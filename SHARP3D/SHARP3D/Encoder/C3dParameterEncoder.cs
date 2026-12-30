@@ -484,7 +484,7 @@ namespace SHARP3D.Serialization
                 new C3dParameter(
                     c3dObject.Parameters.Groups[idGroup].Name,
                     "FRAMES",
-                    c3dObject.Frames > 65535? new float[] { c3dObject.Frames } : new int[] { c3dObject.Frames },
+                    c3dObject.Frames > 65535? new float[] { c3dObject.Frames } : new int[] { (int)c3dObject.Frames },
                     "Stores the number of 3D data frames that are recorded in the C3D file.",
                     true
                     )
