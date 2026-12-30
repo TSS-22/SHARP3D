@@ -63,17 +63,21 @@ namespace SHARP3D
                     Parameters.TryGetParameter("analog", "rate")?.Data?.GetValue(0) as float? ?? 0.0f
                     );
                 Info.AnalogFormat = AnalogFormatFlag.SIGNED;
-                switch(Parameters.TryGetParameter("analog", "format")?.Data?.GetValue(0) as char? ?? (char)'U')
+                Array? analogFormat = Parameters.TryGetParameter("analog", "format")?.Data;
+                if(
+                    analogFormat == null ||
+                    analogFormat.Length == 0 ||
+                   ( analogFormat.GetValue(0) as char? ?? (char)'U') == 'U')
                 {
-                    case 'S':
-                        Info.AnalogFormat = AnalogFormatFlag.SIGNED;
-                        break;
-                    case 'U':
-                        Info.AnalogFormat = AnalogFormatFlag.UNSIGNED;
-                        break;
-                    default:
-                        Info.AnalogFormat = AnalogFormatFlag.UNKNOWN;
-                        break;
+                    Info.AnalogFormat = AnalogFormatFlag.UNSIGNED;
+                }
+                else if ((analogFormat.GetValue(0) as char?) == 'S')
+                {
+                    Info.AnalogFormat = AnalogFormatFlag.SIGNED;
+                }
+                else
+                {
+                    Info.AnalogFormat = AnalogFormatFlag.UNKNOWN;
                 }
 
                 (Points, Analogs) = DataDecoder.FromFileStream(
