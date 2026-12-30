@@ -33,7 +33,7 @@ namespace SHARP3D.Test.IO
             ("11", FrameCountSource.RawParameter),
             // Creator wrote frame indices 1..500 instead of 0..499, so only
             // 499 frames exist; the heuristic corrects for this.
-            //("13", FrameCountSource.Corrected),
+            //("13", FrameCountSource.Corrected), // The sample 13 is badly formatted
             ("14", FrameCountSource.RawParameter),
             ("15", FrameCountSource.RawParameter),
             ("16", FrameCountSource.RawParameter),
