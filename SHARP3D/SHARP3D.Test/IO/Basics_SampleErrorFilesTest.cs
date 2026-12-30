@@ -26,21 +26,21 @@ namespace SHARP3D.Test.IO
 
         //  - Sample18: corruption too extensive to recover (not a priority).
         //  - Sample20: not readable at all.
-        private static readonly (int Number, FrameCountSource Frames)[] ActiveSamples =
+        private static readonly (string Number, FrameCountSource Frames)[] ActiveSamples =
         {
-            (6,  FrameCountSource.RawParameter),
-            (9,  FrameCountSource.RawParameter),
-            (11, FrameCountSource.RawParameter),
+            ("06",  FrameCountSource.RawParameter),
+            ("09",  FrameCountSource.RawParameter),
+            ("11", FrameCountSource.RawParameter),
             // Creator wrote frame indices 1..500 instead of 0..499, so only
             // 499 frames exist; the heuristic corrects for this.
-            (13, FrameCountSource.Corrected),
-            (14, FrameCountSource.RawParameter),
-            (15, FrameCountSource.RawParameter),
-            (16, FrameCountSource.RawParameter),
-            (21, FrameCountSource.RawParameter),
-            (24, FrameCountSource.RawParameter),
-            (25, FrameCountSource.RawParameter),
-            (32, FrameCountSource.RawParameter),
+            ("13", FrameCountSource.Corrected),
+            ("14", FrameCountSource.RawParameter),
+            ("15", FrameCountSource.RawParameter),
+            ("16", FrameCountSource.RawParameter),
+            ("21", FrameCountSource.RawParameter),
+            ("24", FrameCountSource.RawParameter),
+            ("25", FrameCountSource.RawParameter),
+            ("32", FrameCountSource.RawParameter),
         };
 
         public static IEnumerable<object[]> ErrorFiles_Data =>
@@ -50,7 +50,7 @@ namespace SHARP3D.Test.IO
                         .Select(objects => new[] { objects[0], (object)sample.Frames }))
                 .ToArray();
 
-        private static string FolderPath(int sampleNumber) => $@"{ErrorFilesRoot}\Sample{sampleNumber}";
+        private static string FolderPath(string sampleNumber) => $@"{ErrorFilesRoot}\Sample{sampleNumber}";
 
         [Theory]
         [MemberData(nameof(ErrorFiles_Data))]
