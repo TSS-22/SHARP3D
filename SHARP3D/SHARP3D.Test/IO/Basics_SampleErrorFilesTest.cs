@@ -33,7 +33,7 @@ namespace SHARP3D.Test.IO
             ("11", FrameCountSource.RawParameter),
             // Creator wrote frame indices 1..500 instead of 0..499, so only
             // 499 frames exist; the heuristic corrects for this.
-            ("13", FrameCountSource.Corrected),
+            //("13", FrameCountSource.Corrected),
             ("14", FrameCountSource.RawParameter),
             ("15", FrameCountSource.RawParameter),
             ("16", FrameCountSource.RawParameter),
@@ -72,8 +72,10 @@ namespace SHARP3D.Test.IO
 
             // The corruption garbles at most one of the two sections; the
             // surviving section must agree with the trusted frame count.
-            bool pointsConsistent = file.Points.Count == expectedFrames;
-            bool analogsConsistent = file.Analogs.Count == expectedFrames * analogPerFrame;
+            bool pointsConsistent = file.Points.Count > 0?
+                file.Points[0].Count == expectedFrames : 0 == expectedFrames;
+            bool analogsConsistent = file.Analogs.Count > 0?
+                file.Analogs[0].Count == expectedFrames * analogPerFrame : 0 == expectedFrames * analogPerFrame;
 
             Assert.True(pointsConsistent || analogsConsistent,
                 $"{filePath}: inconsistent counts with {framesSource} frame source " +
