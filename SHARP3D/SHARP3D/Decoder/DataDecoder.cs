@@ -28,16 +28,23 @@ namespace SHARP3D.Decoder
             c3dStream.Seek(pointerToDataSection, SeekOrigin.Begin);
             
             List<List<C3dFilePoint>> points = new List<List<C3dFilePoint>>();
-            for(int idTraj = 0; idTraj < usedTrajectory; idTraj++)
+            if(usedTrajectory > 0)
             {
-                points.Add(new List<C3dFilePoint>());
+                for (int idTraj = 0; idTraj < usedTrajectory; idTraj++)
+                {
+                    points.Add(new List<C3dFilePoint>());
+                }
             }
+            
             List<List<long[]>> analogs = new List<List<long[]>>();
-            for (int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
+            if (usedAnalog > 0)
             {
-                analogs.Add(new List<long[]>());
+                for (int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
+                {
+                    analogs.Add(new List<long[]>());
+                }
             }
-
+            
             if(
                 dataType == C3dParameterDataType.INT16 ||
                 dataType == C3dParameterDataType.FLOAT32
@@ -49,30 +56,37 @@ namespace SHARP3D.Decoder
                     {
                         (List<C3dFilePoint> PointFrame, List<long[]> AnalogFrame) frame;
                         
-                                frame = ReadDataFrame(
-                                    c3dStream,
-                                    usedTrajectory,
-                                    pointScale,
-                                    usedAnalog,
-                                    analogFramePerFrame,
-                                    analogFormat,
-                                    processor,
-                                    dataType
-                                    );
-                  
-                        for(int idTraj = 0; idTraj < usedTrajectory; idTraj++)
+                        frame = ReadDataFrame(
+                            c3dStream,
+                            usedTrajectory,
+                            pointScale,
+                            usedAnalog,
+                            analogFramePerFrame,
+                            analogFormat,
+                            processor,
+                            dataType
+                            );
+
+                        // POINT
+                        if(usedTrajectory > 0)
                         {
-                            points[idTraj].Add(frame.PointFrame[idTraj]);
-                        }
-                        for(int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
-                        {
-                            for(int idAnalogFrame = 0; idAnalogFrame < frame.AnalogFrame.Count; idAnalogFrame++)
+                            for (int idTraj = 0; idTraj < usedTrajectory; idTraj++)
                             {
-                                analogs[idAnalog].Add(frame.AnalogFrame[idAnalogFrame]);
+                                points[idTraj].Add(frame.PointFrame[idTraj]);
                             }
                         }
-                        points.Add(frame.Item1);
-                        analogs.Add(frame.Item2);
+                        
+                        // ANALOG
+                        if(usedAnalog > 0)
+                        {
+                            for (int idAnalog = 0; idAnalog < usedAnalog; idAnalog++)
+                            {
+                                for (int idAnalogFrame = 0; idAnalogFrame < frame.AnalogFrame.Count; idAnalogFrame++)
+                                {
+                                    analogs[idAnalog].Add(frame.AnalogFrame[idAnalogFrame]);
+                                }
+                            }
+                        }
                     }
                     catch (EndOfStreamException e)
                     {

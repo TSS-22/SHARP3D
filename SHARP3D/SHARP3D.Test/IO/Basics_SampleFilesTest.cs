@@ -187,7 +187,7 @@ namespace SHARP3D.Test.IO
         public void NoAnalogFile_FrameCountMatches(string filePath)
         {
             C3dFile file = C3dFileCache.Load(filePath);
-            Assert.Equal(file.GetNumberOfFrame(), file.Points.Count);
+            Assert.Equal(file.GetNumberOfFrame(), file.Points[0].Count);
         }
 
         [Theory]

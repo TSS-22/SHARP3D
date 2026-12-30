@@ -314,24 +314,5 @@ namespace SHARP3D
             }
             return maxValue / 32000;
         }
-
-        /// <summary>
-        /// Extracts an integer value from a given object, handling multiple numeric types.
-        /// </summary>
-        /// <param name="value">The object to extract the integer value from. Can be an int, float, double, or null.</param>
-        /// <returns>
-        /// The integer value of the object if it is an int, float, or double.
-        /// If the object is null or of an unsupported type, returns 0.
-        /// </returns>
-        private int GetObjectToNumericValue(object? value)
-        {
-            return value switch
-            {
-                int i => i,
-                float f => (int)f,
-                double d => (int)d,
-                _ => 0 // Default value if none of the above
-            };
-        }
     }
 }
