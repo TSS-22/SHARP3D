@@ -84,9 +84,9 @@
         /// </summary>
         /// <param name="rawValue">A raw (unscaled) sample value.</param>
         /// <returns>The corresponding physical (scaled) sample value.</returns>
-        public float GetScaledDataPoint(float rawValue) 
+        public float GetScaledDataPoint(long rawValue) 
         {
-            return (rawValue - Offset) * Scale * GeneralScale;
+            return ((float)rawValue - Offset) * Scale * GeneralScale;
         }
 
 

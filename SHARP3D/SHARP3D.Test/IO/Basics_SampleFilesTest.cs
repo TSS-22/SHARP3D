@@ -120,7 +120,7 @@ namespace SHARP3D.Test.IO
         private static void AssertPointsMatch(BasicTestExpectedResults expected, C3dFile file)
         {
             AssertFirstOrLastPoint(expected.PointFirst0, file.Points[0][0]);
-            AssertFirstOrLastPoint(expected.PointLast0, file.Points[^1][0]);
+            AssertFirstOrLastPoint(expected.PointLast0, file.Points[0][^1]);
         }
 
         private static void AssertFirstOrLastPoint(float?[] expectedCoordinates, C3dFilePoint point)
@@ -148,11 +148,15 @@ namespace SHARP3D.Test.IO
                 Assert.Equal(0, expected.AnalogFrames);
                 return;
             }
+            float generalScale = file.Parameters.TryGetParameter("analog", "gen_scale")?.Data?.GetValue(0) as float? ?? 1.0f;
+            float scale = file.Parameters.TryGetParameter("analog", "scale")?.Data?.GetValue(0) as float? ?? 1.0f;
+            int offset = file.Parameters.TryGetParameter("analog", "offset")?.Data?.GetValue(0) as int? ?? 0;
 
-            Assert.Equal(expected.AnalogFirst0, file.Analogs[0][0][0]);
-            Assert.Equal(expected.AnalogLast0, file.Analogs[^1][^1][0]);
 
-            Assert.Equal(expected.AnalogFrames, file.Analogs.Count * file.Analogs[0].Count);
+            Assert.Equal(expected.AnalogFirst0, TestingTools.GetScaledDataPoint(file.Analogs[0][0][0], offset, scale, generalScale));
+            Assert.Equal(expected.AnalogLast0, TestingTools.GetScaledDataPoint(file.Analogs[0][^1][0], offset, scale, generalScale));
+
+            Assert.Equal(expected.AnalogFrames, file.Analogs.Count > 0 ? file.Analogs[0].Count : 0);
         }
 
         // ------------------------------------------------------------------
@@ -171,7 +175,7 @@ namespace SHARP3D.Test.IO
             AssertPointsMatch(expected, file);
             AssertAnalogsMatch(expected, file);
 
-            Assert.Equal(expected.PointFrames, file.Points.Count);
+            Assert.Equal(expected.PointFrames, file.Points.Count > 0? file.Points[0].Count : 0);
         }
 
         [Theory]

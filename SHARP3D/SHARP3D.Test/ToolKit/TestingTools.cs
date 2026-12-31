@@ -93,5 +93,9 @@ namespace SHARP3D.Test.ToolKit
             return array;
         }
 
+        public static float GetScaledDataPoint(long rawValue, int offset, float scale, float generalScale)
+        {
+            return ((float)rawValue - offset) * scale * generalScale;
+        }
     }
 }
