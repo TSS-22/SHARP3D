@@ -19,6 +19,6 @@
         /// <summary>
         /// If <see href="https://tss-22.github.io/SHARP3D/c3d_docs/parameters/required/analog-format.html">ANALOG:FORMAT</see> wasn't set.
         /// </summary>
-        UNKOWN = -1
+        UNKNOWN = -1
     }
 }

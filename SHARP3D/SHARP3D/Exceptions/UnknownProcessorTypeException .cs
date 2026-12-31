@@ -4,7 +4,7 @@
 namespace SHARP3D.Exceptions
 {
     /// <summary>
-    /// Exception thrown when an <see cref = "ProcessorType.UNKOWN"/> type is encountered.
+    /// Exception thrown when an <see cref = "ProcessorType.UNKNOWN"/> type is encountered.
     /// </summary>
     public class UnknownProcessorTypeException : ArgumentException
     {

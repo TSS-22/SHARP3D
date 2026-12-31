@@ -11,9 +11,9 @@ namespace SHARP3D.Utils.Enum
         ORIGINAL = 0x50,
 
         /// <summary>
-        /// Indicates an unkown storage flag. If you are reading a valid C3D file, please send us an email so we can add this flag in the list of recognized flag.
+        /// Indicates an UNKNOWN storage flag. If you are reading a valid C3D file, please send us an email so we can add this flag in the list of recognized flag.
         /// </summary>
-        UNKOWN = 0x00,
+        UNKNOWN = 0x00,
     }
 }
 

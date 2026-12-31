@@ -1,0 +1,29 @@
+﻿using SHARP3D.Utils.Enum;
+
+namespace SHARP3D.IO
+{
+    public class C3dFileInfo
+    {
+        /// <summary>
+        /// The path of the C3D File.
+        /// </summary>
+        public string FilePath { get; set; }
+
+        /// <summary>
+        /// The length of the C3D File in bytes.
+        /// </summary>
+        public long FileLength { get; set; }
+
+        /// <summary>
+        /// Specifies the type of processor that was used to create the C3D file.
+        /// </summary>
+        public ProcessorType ProcessorFile { get; set; }
+
+        /// <summary>
+        /// Gets or sets the data type used in the C3D file.
+        /// </summary>
+        public C3dParameterDataType DataTypeFile { get; set; }
+
+        public AnalogFormatFlag AnalogFormat { get; set; }
+    }
+}
