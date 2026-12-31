@@ -126,10 +126,21 @@ namespace SHARP3D.Decoder
                 {
                     byte[] buffer = new byte[(int)dataTypeFile];
                     c3dStream.ReadExactly(buffer);
-                    pointValues.Add(C3dBytesConvertor.ToInt(buffer, processor) * pointScale);
+                    // INT FORMAT
+                    if (dataTypeFile == C3dParameterDataType.INT16)
+                    {
+                        pointValues.Add(C3dBytesConvertor.ToInt(buffer, processor) * pointScale);
+                    }
+                    // FLOAT FORMAT
+                    else
+                    {
+                        pointValues.Add(C3dBytesConvertor.ToFloat(buffer, processor));
+                    }
+                    
                 }
 
                 byte[] camSignResBytesArray;
+                // INT FORMAT
                 if (dataTypeFile == C3dParameterDataType.INT16)
                 {
                     byte[] bufferCamSignRes = new byte[(int)dataTypeFile];
@@ -138,6 +149,7 @@ namespace SHARP3D.Decoder
                     short valueCamSignRes = (short)C3dBytesConvertor.ToInt(bufferCamSignRes, processor);
                     camSignResBytesArray = BitConverter.GetBytes(valueCamSignRes);
                 }
+                // FLOAT FORMAT
                 else
                 {
                     byte[] floatCamSignResidualBuffer = new byte[4];
